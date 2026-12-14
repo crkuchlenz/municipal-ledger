@@ -1,0 +1,22 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.dlt/secrets.toml
+.pytest_cache/
+*.duckdb
+
+# Added before initial commit
+.env.*
+*.pem
+*.key
+**/.dlt/secrets.toml
+.dlt/.sources/
+
+# MGDPA send log and generated request drafts (contain send history / county contact details)
+data/mgdpa_requests/send_log.csv
+data/mgdpa_requests/emails/
+
+# Obsidian per-user state
+docs/.obsidian/workspace*.json
+docs/.obsidian/cache

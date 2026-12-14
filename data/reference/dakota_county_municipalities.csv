@@ -1,0 +1,35 @@
+id,name,display_name,type,website,link_kind,county,state,source_url,source_last_updated
+1,Castle Rock,Castle Rock Township,township,https://www.castlerocktownship.com/,municipality_website,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+2,Apple Valley,City of Apple Valley,city,http://www.ci.apple-valley.mn.us/,municipality_website,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+3,Burnsville,City of Burnsville,city,https://www.burnsvillemn.gov/,municipality_website,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+4,Coates,City of Coates,city,https://dakotacountymn.gov/government/public-entities/cities-townships/coates,county_page,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+5,Eagan,City of Eagan,city,https://cityofeagan.com/,municipality_website,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+6,Empire,City of Empire,city,http://ci.empire.mn.us/,municipality_website,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+7,Farmington,City of Farmington,city,http://www.ci.farmington.mn.us/,municipality_website,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+8,Hampton,City of Hampton,city,https://www.cityofhampton.us/,municipality_website,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+9,Hastings,City of Hastings,city,http://www.hastingsmn.gov/,municipality_website,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+10,Inver Grove Heights,City of Inver Grove Heights,city,http://www.ci.inver-grove-heights.mn.us/,municipality_website,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+11,Lakeville,City of Lakeville,city,http://www.ci.lakeville.mn.us/,municipality_website,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+12,Lilydale,City of Lilydale,city,http://lilydale.govoffice.com/,municipality_website,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+13,Mendota,City of Mendota,city,http://www.cityofmendota.org/,municipality_website,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+14,Mendota Heights,City of Mendota Heights,city,https://mendotaheightsmn.gov/,municipality_website,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+15,Miesville,City of Miesville,city,,,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+16,New Trier,City of New Trier,city,https://www.cityofnewtriermn.com/,municipality_website,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+17,Northfield,City of Northfield,city,http://www.ci.northfield.mn.us/,municipality_website,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+18,Randolph,City of Randolph,city,https://www.cityofrandolphmn.com/,municipality_website,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+19,Rosemount,City of Rosemount,city,http://www.ci.rosemount.mn.us/,municipality_website,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+20,South St. Paul,City of South St. Paul,city,http://www.southstpaul.org/,municipality_website,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+21,Sunfish Lake,City of Sunfish Lake,city,http://www.sunfishlake.org/,municipality_website,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+22,Vermillion,City of Vermillion,city,https://dakotacountymn.gov/government/public-entities/cities-townships/vermillion,county_page,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+23,West St. Paul,City of West St. Paul,city,http://wspmn.gov/,municipality_website,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+24,Douglas,Douglas Township,township,http://douglastwpmn.govoffice3.com/,municipality_website,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+25,Eureka,Eureka Township,township,http://eurekatownship-mn.us/,municipality_website,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+26,Greenvale,Greenvale Township,township,http://www.greenvaletwp.org/,municipality_website,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+27,Hampton,Hampton Township,township,http://www.hamptontwp.com/,municipality_website,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+28,Marshan,Marshan Township,township,https://marshantownship.com/,municipality_website,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+29,Nininger,Nininger Township,township,http://niningertownship.com/,municipality_website,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+30,Randolph,Randolph Township,township,https://www.randolph-township.com/,municipality_website,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+31,Ravenna,Ravenna Township,township,https://ravennatownship.org/,municipality_website,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+32,Sciota,Sciota Township,township,http://www.sciotatownship-mn.us/,municipality_website,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+33,Vermillion,Vermillion Township,township,https://vermilliontownshipmn.com/,municipality_website,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10
+34,Waterford,Waterford Township,township,http://waterfordtownshipmn.org/,municipality_website,Dakota,MN,https://dakotacountymn.gov/government/public-entities/cities-townships,2026-05-10

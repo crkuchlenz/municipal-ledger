@@ -1,0 +1,48 @@
+Hi {{contact.first_name}},
+
+Welcome to Municipal Ledger!
+
+You've joined a growing movement built around a simple belief: **The people have a right to understand how their government operates and how their tax dollars are spent.**
+
+Public information should be more than technically available. It should be accessible, understandable, and usable by everyone.
+
+That's why we're building Municipal Ledger.
+
+Our mission is to transform local government transparency by making public financial data accessible through modern technology, open data standards, and intuitive reporting tools.
+
+We envision a future where:
+
+- Citizens can easily see where their tax dollars go.
+- Journalists can investigate public spending without unnecessary barriers.
+- Elected representatives have better insight into the governments they oversee.
+- Researchers and developers can build innovative solutions using public data.
+- Local governments can strengthen public trust through meaningful transparency.
+
+**Transparency is not a partisan issue. It's a public interest.**
+
+Regardless of where you stand politically, we believe an informed citizenry is essential to accountable government.
+
+As a member of this movement, you'll receive:
+
+- Updates on the development of Municipal Ledger.
+- Educational resources on government finance and public data.
+- Opportunities to participate, volunteer, and contribute.
+- Updates on initiatives to advance municipal transparency.
+
+**Your first step? Help us spread the word.**
+
+Share [MunicipalLedger.org](https://municipalledger.org) with a friend, journalist, elected representative, or anyone who believes government should be more accessible and accountable to the people it serves.
+
+You can also reply directly to this email and tell us why government transparency matters to you. We'd love to hear your story.
+
+We're not just building a technology platform. We're working to change the relationship between citizens and their government.
+
+Thank you for being part of that change.
+
+Together, let's bring government into the sunlight.
+
+Charles Kuchlenz
+Founder | Municipal Ledger
+[MunicipalLedger.org](https://municipalledger.org)
+
+*Public Data. Public Access. Public Accountability.*

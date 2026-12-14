@@ -1,0 +1,88 @@
+county_key,name,website_url,access_tier,opengov_url,open_finance_url,govqa_url,data_practices_url,finance_contact,transaction_export_known,mgdpa_required,notes,research_status
+aitkin,Aitkin County,http://www.co.aitkin.mn.us/,D,,,,https://www.co.aitkin.mn.us/departments/admin/pdf/aitkin-county-data-practices.pdf,,unknown,yes,Data practices: https://www.co.aitkin.mn.us/departments/admin/pdf/aitkin-county-data-practices.pdf,survey_2026-06-24
+anoka,Anoka County,https://www.anokacountymn.gov/,B,https://anokacountymn.opengov.com/transparency,,https://anokacountymn.govqa.us/WEBAPP/_rs/,https://www.anokacountymn.gov/691/Transparency-Portal,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+becker,Becker County,http://www.co.becker.mn.us/,F,,,,,,unknown,yes,Homepage fetch failed: HTTP error,survey_2026-06-24
+beltrami,Beltrami County,http://www.co.beltrami.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+benton,Benton County,http://www.co.benton.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+big_stone,Big Stone County,http://www.bigstonecounty.org/,F,,,,,,unknown,yes,Homepage fetch failed: HTTP error,survey_2026-06-24
+blue_earth,Blue Earth County,http://www.co.blue-earth.mn.us/,D,,,,https://www.blueearthcountymn.gov/DocumentCenter/View/11541/Data-Practices-Policy-and-Exhibits,,unknown,yes,Data practices: https://www.blueearthcountymn.gov/DocumentCenter/View/11541/Data-Practices-Policy-and-Exhibits,survey_2026-06-24
+brown,Brown County,http://www.co.brown.mn.us/,D,,,,https://www.browncountymn.gov/478/Data-Practices-Inventory,,unknown,yes,Data practices: https://www.browncountymn.gov/478/Data-Practices-Inventory,survey_2026-06-24
+carlton,Carlton County,http://www.co.carlton.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+carver,Carver County,http://www.co.carver.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+cass,Cass County,http://www.co.cass.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+chippewa,Chippewa County,http://www.co.chippewa.mn.us/,E,,,,,,partial,yes,Homepage links mention check register/warrants,survey_2026-06-24
+chisago,Chisago County,http://www.co.chisago.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+clay,Clay County,http://www.co.clay.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+clearwater,Clearwater County,http://www.co.clearwater.mn.us/,E,,,,,,partial,yes,Homepage links mention check register/warrants,survey_2026-06-24
+cook,Cook County,http://www.co.cook.mn.us/,D,,,,https://cookcountymn.gov/how_do_i/request/public_records.php,,partial,yes,Data practices: https://cookcountymn.gov/how_do_i/request/public_records.php; Homepage links mention check register/warrants,survey_2026-06-24
+cottonwood,Cottonwood County,http://www.co.cottonwood.mn.us/,D,,,,https://www.cottonwoodcountymn.gov/government/government_information/data_practices.php,,unknown,yes,Data practices: https://www.cottonwoodcountymn.gov/government/government_information/data_practices.php,survey_2026-06-24
+crow_wing,Crow Wing County,http://www.co.crow-wing.mn.us/,F,,,,,coadmin@crowwing.gov,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+dakota,Dakota County,http://www.co.dakota.mn.us/,D,,,,https://www.co.dakota.mn.us/Government/DataPractices/Pages/default.aspx,peid@co.dakota.mn.us,partial,yes,Data practices: https://www.co.dakota.mn.us/Government/DataPractices/Pages/default.aspx; Homepage links mention check register/warrants,survey_2026-06-24
+dodge,Dodge County,http://www.co.dodge.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+douglas,Douglas County,https://www.douglascountymn.gov/,F,,,,https://www.douglascountymn.gov/notary-public-records,,unknown,yes,Homepage fetch failed: HTTP error,survey_2026-06-24
+faribault,Faribault County,http://www.co.faribault.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+fillmore,Fillmore County,http://www.co.fillmore.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+freeborn,Freeborn County,http://www.co.freeborn.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+goodhue,Goodhue County,http://www.co.goodhue.mn.us/,D,,,,https://goodhuecountymn.gov/government/data_practices/,,unknown,yes,Data practices: https://goodhuecountymn.gov/government/data_practices/,survey_2026-06-24
+grant,Grant County,http://www.co.grant.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+hennepin,Hennepin County,https://www.hennepin.us/,F,,,https://hennepincountymn.govqa.us/WEBAPP/_rs/,https://www.hennepin.us/your-government/open-government/data-practices,obf.internet@hennepin.us,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+houston,Houston County,http://www.co.houston.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+hubbard,Hubbard County,http://co.hubbard.mn.us/,D,,,,http://www.hubbardcounty.gov/index.asp?SEC=AA9F4F57-6ED1-4605-8961-8FB2B01EB25F,,unknown,yes,Data practices: http://www.hubbardcounty.gov/index.asp?SEC=AA9F4F57-6ED1-4605-8961-8FB2B01EB25F,survey_2026-06-24
+isanti,Isanti County,http://www.co.isanti.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+itasca,Itasca County,http://www.co.itasca.mn.us/,C,,,https://itascacountymn.govqa.us/WEBAPP/_rs/,https://www.co.itasca.mn.us/DocumentCenter/View/663/MN-Government-Data-Practices-Manual-for-Itasca-County,,unknown,yes,GovQA: https://itascacountymn.govqa.us/WEBAPP/_rs/,survey_2026-06-24
+jackson,Jackson County,http://www.co.jackson.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+kanabec,Kanabec County,http://www.kanabeccounty.org/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+kandiyohi,Kandiyohi County,https://www.kcmn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+kittson,Kittson County,http://www.co.kittson.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+koochiching,Koochiching County,http://www.co.koochiching.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+lac_qui_parle,Lac qui Parle County,http://www.lqpco.com/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+lake,Lake County,http://www.co.lake.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+lake_of_the_woods,Lake of the Woods County,http://www.co.lake-of-the-woods.mn.us/,F,,,,,,unknown,yes,Homepage fetch failed: HTTP 403,survey_2026-06-24
+le_sueur,Le Sueur County,http://www.co.le-sueur.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+lincoln,Lincoln County,http://www.lincolncounty-mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+lyon,Lyon County,http://www.lyonco.org/,F,,,,,,unknown,yes,ACFR/audit reports linked (aggregate),survey_2026-06-24
+mahnomen,Mahnomen County,http://www.co.mahnomen.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+marshall,Marshall County,http://www.co.marshall.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+martin,Martin County,http://www.co.martin.mn.us/,D,,,,http://www.co.martin.mn.us/your_government/data_practices.php,,partial,yes,Data practices: http://www.co.martin.mn.us/your_government/data_practices.php; Homepage links mention check register/warrants,survey_2026-06-24
+mcleod,McLeod County,http://www.co.mcleod.mn.us/,E,,,,,,partial,yes,Homepage links mention check register/warrants,survey_2026-06-24
+meeker,Meeker County,http://www.co.meeker.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+mille_lacs,Mille Lacs County,http://www.co.mille-lacs.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+morrison,Morrison County,http://www.co.morrison.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+mower,Mower County,http://www.co.mower.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+murray,Murray County,http://murray-countymn.com/,D,,,,https://murray-countymn.com/county_departments/county_administrator/index.php#data ,,unknown,yes,Data practices: https://murray-countymn.com/county_departments/county_administrator/index.php#data ,survey_2026-06-24
+nicollet,Nicollet County,http://www.co.nicollet.mn.us/,D,,,,https://www.nicolletcountymn.gov/578/Data-Practices-Policies,,unknown,yes,Data practices: https://www.nicolletcountymn.gov/578/Data-Practices-Policies,survey_2026-06-24
+nobles,Nobles County,http://www.co.nobles.mn.us/,A,https://noblescountymn.opengov.com/transparency,,,https://www.co.nobles.mn.us/departments/admin/data-practices-policies/,,partial,maybe,OpenGov: https://noblescountymn.opengov.com/transparency,survey_2026-06-24
+norman,Norman County,http://www.co.norman.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+olmsted,Olmsted County,http://www.olmstedcounty.com/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+otter_tail,Otter Tail County,https://ottertailcountymn.us,D,,,,https://ottertailcounty.gov/licenses-permits-records-and-inspections/records/data-requests/,,partial,yes,Data practices: https://ottertailcounty.gov/licenses-permits-records-and-inspections/records/data-requests/; Homepage links mention check register/warrants,survey_2026-06-24
+pennington,Pennington County,http://co.pennington.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+pine,Pine County,http://www.co.pine.mn.us/,E,,,,,,partial,yes,Homepage links mention check register/warrants,survey_2026-06-24
+pipestone,Pipestone County,http://www.pipestone-county.com/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+polk,Polk County,http://www.co.polk.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+pope,Pope County,http://www.co.pope.mn.us/,F,,,,https://www.popecountymn.gov/wp-content/uploads/2024/03/2023-08-01-Pope-County-Data-Practices-Policy-for-the-Public-Final.pdf,,unknown,yes,Homepage fetch failed: HTTP error,survey_2026-06-24
+ramsey,Ramsey County,http://www.co.ramsey.mn.us/,C,,,https://ramseycounty.govqa.us/WEBAPP/_rs/,https://www.ramseycountymn.gov/your-government/open-government/data-practices-requests,,unknown,yes,GovQA: https://ramseycounty.govqa.us/WEBAPP/_rs/,survey_2026-06-24
+red_lake,Red Lake County,https://www.co.red-lake.mn.us/,F,,,,,,unknown,yes,Homepage fetch failed: HTTP error,survey_2026-06-24
+redwood,Redwood County,http://www.co.redwood.mn.us/,F,,,,,,unknown,yes,Homepage fetch failed: HTTP 403,survey_2026-06-24
+renville,Renville County,https://www.renvillecountymn.gov/,F,,,,,,unknown,yes,Homepage fetch failed: HTTP 403,survey_2026-06-24
+rice,Rice County,http://www.co.rice.mn.us/,E,,,,,,partial,yes,Homepage links mention check register/warrants,survey_2026-06-24
+rock,Rock County,http://www.co.rock.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+roseau,Roseau County,http://co.roseau.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+scott,Scott County,http://www.co.scott.mn.us/,A,https://scottcountymn.opengov.com/transparency,,https://scottcountymn.govqa.us/WEBAPP/_rs/,,,partial,maybe,OpenGov: https://scottcountymn.opengov.com/transparency; GovQA: https://scottcountymn.govqa.us/WEBAPP/_rs/,survey_2026-06-24
+sherburne,Sherburne County,http://www.co.sherburne.mn.us/,A,https://sherburnecountymn.opengov.com/transparency,,,,,partial,maybe,OpenGov: https://sherburnecountymn.opengov.com/transparency,survey_2026-06-24
+sibley,Sibley County,http://www.co.sibley.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+st_louis,St. Louis County,https://www.stlouiscountymn.gov/,B,https://stlouiscountymn.opengov.com/transparency,,,https://www.stlouiscountymn.gov/departments-a-z/administration/data-practices-requests,,partial,yes,Data practices: https://www.stlouiscountymn.gov/departments-a-z/administration/data-practices-requests; Homepage links mention check register/warrants,survey_2026-06-24
+stearns,Stearns County,https://co.stearns.mn.us/,C,,,https://stearnscountymn.govqa.us/WEBAPP/_rs/,,,unknown,yes,GovQA: https://stearnscountymn.govqa.us/WEBAPP/_rs/,survey_2026-06-24
+steele,Steele County,http://www.co.steele.mn.us/,A,https://costeelemn.opengov.com/transparency,,,https://www.steelecountymn.gov/quick_links/data_practices.php,,partial,maybe,OpenGov: https://costeelemn.opengov.com/transparency; Data practices: https://www.steelecountymn.gov/quick_links/data_practices.php,survey_2026-06-24
+stevens,Stevens County,http://www.co.stevens.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+swift,Swift County,http://www.swiftcounty.com/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+todd,Todd County,https://www.co.todd.mn.us/,F,,,,,,unknown,yes,Homepage fetch failed: HTTP error,survey_2026-06-24
+traverse,Traverse County,http://www.co.traverse.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+wabasha,Wabasha County,http://www.co.wabasha.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+wadena,Wadena County,http://www.co.wadena.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+waseca,Waseca County,http://www.co.waseca.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+washington,Washington County,http://www.co.washington.mn.us/,A,https://washingtoncountymn.opengov.com/transparency,,,https://www.washingtoncountymn.gov/1822/Data-Practices,,partial,maybe,OpenGov: https://washingtoncountymn.opengov.com/transparency; Data practices: https://www.washingtoncountymn.gov/1822/Data-Practices,survey_2026-06-24
+watonwan,Watonwan County,http://www.co.watonwan.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+wilkin,Wilkin County,http://www.co.wilkin.mn.us/,E,,,,,,partial,yes,Homepage links mention check register/warrants,survey_2026-06-24
+winona,Winona County,http://www.co.winona.mn.us/,A,https://winonacountymn.opengov.com/transparency,,https://winonacountymn.govqa.us/WEBAPP/_rs/,,,partial,maybe,OpenGov: https://winonacountymn.opengov.com/transparency; GovQA: https://winonacountymn.govqa.us/WEBAPP/_rs/,survey_2026-06-24
+wright,Wright County,http://www.co.wright.mn.us/,F,,,,,,unknown,yes,No financial access signals detected on homepage; MGDPA request likely required,survey_2026-06-24
+yellow_medicine,Yellow Medicine County,http://co.ym.mn.gov/,E,,,,,,partial,yes,Homepage links mention check register/warrants,survey_2026-06-24

@@ -1,0 +1,6 @@
+dlt[postgres]==1.27.2
+httpx==0.28.1
+beautifulsoup4==4.12.3
+lxml==5.2.1
+psycopg2-binary==2.9.10
+pytest==8.3.5
