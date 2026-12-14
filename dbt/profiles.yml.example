@@ -1,0 +1,15 @@
+# Copy to profiles.yml (or ~/.dbt/profiles.yml). Never commit real passwords.
+# Connects as ml_transform (read bronze + reference, write silver/gold) per poc-plan.md roles.
+# Local Postgres 16 per platform/docker-compose.yml: 127.0.0.1:5433.
+municipal_ledger:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('ML_PG_HOST', '127.0.0.1') }}"
+      port: "{{ env_var('ML_PG_PORT', '5433') | int }}"
+      user: "{{ env_var('ML_PG_USER', 'ml_transform') }}"
+      password: "{{ env_var('ML_PG_PASSWORD') }}"
+      dbname: "{{ env_var('ML_PG_DB', 'municipal_ledger') }}"
+      schema: silver
+      threads: 4

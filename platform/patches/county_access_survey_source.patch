@@ -1,0 +1,160 @@
+diff --git a/pipelines/county_access_survey/source.py b/pipelines/county_access_survey/source.py
+index f8fdff1..1cf040d 100644
+--- a/pipelines/county_access_survey/source.py
++++ b/pipelines/county_access_survey/source.py
+@@ -10,13 +10,31 @@ import dlt
+ from lib.county_access.survey import CountyAccessSurvey, CountyInput
+ 
+ 
++# Reads reference.counties as ml_reference_loader. Credentials come ONLY from the
++# pipeline-scoped keys below (no fallback to the shared DESTINATION__POSTGRES__* keys,
++# which belong to ml_ingest, and no built-in default user or password).
++_PG_PREFIX = "COUNTY_ACCESS_SURVEY__DESTINATION__POSTGRES__CREDENTIALS__"
++
++
++def _pg_required(name: str) -> str:
++    key = _PG_PREFIX + name
++    value = os.getenv(key)
++    if not value:
++        raise RuntimeError(
++            f"Missing required environment variable {key}. "
++            "Set the COUNTY_ACCESS_SURVEY__DESTINATION__POSTGRES__CREDENTIALS__* keys in .env "
++            "(see .env.example) and export them before running."
++        )
++    return value
++
++
+ def _pg_connection_kwargs() -> dict[str, Any]:
+     return {
+-        "host": os.getenv("DESTINATION__POSTGRES__CREDENTIALS__HOST", "localhost"),
+-        "port": int(os.getenv("DESTINATION__POSTGRES__CREDENTIALS__PORT", "5433")),
+-        "dbname": os.getenv("DESTINATION__POSTGRES__CREDENTIALS__DATABASE", "municipal_ledger"),
+-        "user": os.getenv("DESTINATION__POSTGRES__CREDENTIALS__USERNAME", "municipal_ledger"),
+-        "password": os.getenv("DESTINATION__POSTGRES__CREDENTIALS__PASSWORD", "municipal_ledger"),
++        "host": _pg_required("HOST"),
++        "port": int(_pg_required("PORT")),
++        "dbname": _pg_required("DATABASE"),
++        "user": _pg_required("USERNAME"),
++        "password": _pg_required("PASSWORD"),
+     }
+ 
+ 
+diff --git a/tests/test_county_access_survey_pg_credentials.py b/tests/test_county_access_survey_pg_credentials.py
+new file mode 100644
+index 0000000..a58d107
+--- /dev/null
++++ b/tests/test_county_access_survey_pg_credentials.py
+@@ -0,0 +1,113 @@
++from __future__ import annotations
++
++import sys
++import types
++
++import pytest
++
++from pipelines.county_access_survey import source
++
++PREFIX = "COUNTY_ACCESS_SURVEY__DESTINATION__POSTGRES__CREDENTIALS__"
++SCOPED = {
++    "HOST": "127.0.0.1",
++    "PORT": "5433",
++    "DATABASE": "municipal_ledger",
++    "USERNAME": "ml_reference_loader",
++    "PASSWORD": "test-only-password",
++}
++ALL_KEYS = (
++    [PREFIX + k for k in SCOPED]
++    + ["DESTINATION__POSTGRES__CREDENTIALS__" + k for k in SCOPED]
++    + ["DLT_DATASET_NAME"]
++)
++
++
++@pytest.fixture(autouse=True)
++def clean_env(monkeypatch):
++    for key in ALL_KEYS:
++        monkeypatch.delenv(key, raising=False)
++
++
++def set_scoped(monkeypatch, skip=None):
++    for name, value in SCOPED.items():
++        if name != skip:
++            monkeypatch.setenv(PREFIX + name, value)
++
++
++def test_scoped_keys_are_used_not_shared(monkeypatch):
++    set_scoped(monkeypatch)
++    # Shared keys point elsewhere; they must be ignored.
++    monkeypatch.setenv("DESTINATION__POSTGRES__CREDENTIALS__USERNAME", "ml_ingest")
++    monkeypatch.setenv("DESTINATION__POSTGRES__CREDENTIALS__PASSWORD", "shared-password")
++    assert source._pg_connection_kwargs() == {
++        "host": "127.0.0.1",
++        "port": 5433,
++        "dbname": "municipal_ledger",
++        "user": "ml_reference_loader",
++        "password": "test-only-password",
++    }
++
++
++@pytest.mark.parametrize("missing", sorted(SCOPED))
++def test_missing_scoped_key_fails_clearly(monkeypatch, missing):
++    set_scoped(monkeypatch, skip=missing)
++    # Even if shared keys exist, a missing scoped key is an error.
++    for name, value in SCOPED.items():
++        monkeypatch.setenv("DESTINATION__POSTGRES__CREDENTIALS__" + name, value)
++    with pytest.raises(RuntimeError, match=PREFIX + missing):
++        source._pg_connection_kwargs()
++
++
++def test_no_default_credentials_when_nothing_is_set():
++    with pytest.raises(RuntimeError, match=PREFIX):
++        source._pg_connection_kwargs()
++
++
++def _fake_psycopg2(captured, rows):
++    class FakeCursor:
++        def __enter__(self):
++            return self
++
++        def __exit__(self, *exc):
++            return False
++
++        def execute(self, sql):
++            captured["sql"] = sql
++
++        def fetchall(self):
++            return rows
++
++    class FakeConn:
++        def cursor(self):
++            return FakeCursor()
++
++        def close(self):
++            captured["closed"] = True
++
++    def connect(**kwargs):
++        captured["kwargs"] = kwargs
++        return FakeConn()
++
++    return types.SimpleNamespace(connect=connect)
++
++
++def test_load_connects_with_scoped_credentials(monkeypatch):
++    set_scoped(monkeypatch)
++    captured = {}
++    fake = _fake_psycopg2(captured, [("ramsey", "Ramsey", "https://example.invalid/")])
++    monkeypatch.setitem(sys.modules, "psycopg2", fake)
++    counties = source.load_counties_from_postgres()
++    assert captured["kwargs"]["user"] == "ml_reference_loader"
++    assert captured["kwargs"]["password"] == "test-only-password"
++    assert "reference.counties" in captured["sql"]
++    assert captured["closed"] is True
++    assert [c.county_key for c in counties] == ["ramsey"]
++
++
++def test_load_does_not_connect_when_credentials_missing(monkeypatch):
++    def fail_connect(**kwargs):
++        raise AssertionError("connect must not be called without scoped credentials")
++
++    monkeypatch.setitem(sys.modules, "psycopg2", types.SimpleNamespace(connect=fail_connect))
++    with pytest.raises(RuntimeError, match=PREFIX):
++        source.load_counties_from_postgres()

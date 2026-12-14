@@ -1,0 +1,42 @@
+# Municipal Ledger - local Postgres 16 (lakehouse PoC: bronze / silver / gold)
+# DRAFT (ML Platform & DevOps, Dec 13 2026). Box-only.
+# Reconciled against the repo snapshot's existing docker-compose.yml: same image
+# (postgres:16-alpine), same volume key (pgdata), same host port 5433. Changes vs existing:
+# credentials moved from hardcoded values to .env, and port bound to 127.0.0.1 only
+# (existing "5433:5432" listens on all interfaces).
+#
+# Port is bound to 127.0.0.1 ONLY - never 0.0.0.0, never exposed to the internet.
+# Secrets come from ./.env (git-ignored). See .env.example for key names.
+# No top-level `name:` so the Compose project (and volume prefix) stays the directory
+# name, as with the existing file; an existing pgdata volume is reused, not orphaned.
+services:
+  postgres:
+    image: postgres:16-alpine   # 16.16 at time of drafting; pin by digest later if wanted
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # The :? form fails fast if a required key is missing from .env
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+      # Passed through for db/init/02-roles-and-grants.sh
+      ML_INGEST_PASSWORD: ${ML_INGEST_PASSWORD:?set ML_INGEST_PASSWORD in .env}
+      ML_TRANSFORM_PASSWORD: ${ML_TRANSFORM_PASSWORD:?set ML_TRANSFORM_PASSWORD in .env}
+      ML_API_RO_PASSWORD: ${ML_API_RO_PASSWORD:?set ML_API_RO_PASSWORD in .env}
+      ML_REFERENCE_LOADER_PASSWORD: ${ML_REFERENCE_LOADER_PASSWORD:?set ML_REFERENCE_LOADER_PASSWORD in .env}
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+    ports:
+      - "127.0.0.1:${ML_PG_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} -h 127.0.0.1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  pgdata:

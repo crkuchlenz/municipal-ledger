@@ -1,0 +1,36 @@
+# --- Proposed additions to the EXISTING .gitignore ---
+# Existing .gitignore already has: .venv/  __pycache__/  *.pyc  .env  .dlt/secrets.toml  .pytest_cache/  *.duckdb
+# Lead decision: data/send_log.csv and the MGDPA drafts are gitignored.
+# Add:
+
+# MGDPA drafts and send log
+data/mgdpa_requests/send_log.csv
+data/mgdpa_requests/emails/
+data/mgdpa_requests/manifest.csv
+
+# Other env files, but keep the example tracked
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.toml
+
+# Python extras
+*.py[cod]
+.mypy_cache/
+.ruff_cache/
+
+# Dumps and backups (may contain unmasked individual payee names)
+backups/
+*.dump
+*.backup
+*.sql.gz
+*.parquet
+
+# dbt build output
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+
+# Editors / OS
+.DS_Store

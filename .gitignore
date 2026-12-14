@@ -20,3 +20,6 @@ data/mgdpa_requests/emails/
 # Obsidian per-user state
 docs/.obsidian/workspace*.json
 docs/.obsidian/cache
+
+# Keep the sanitized platform template (all values blank); root .env.example stays ignored
+!platform/.env.example

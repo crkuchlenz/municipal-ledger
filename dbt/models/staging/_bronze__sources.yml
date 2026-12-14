@@ -1,0 +1,32 @@
+version: 2
+
+# Bronze = raw as landed by dlt (owner: ML Ingestion). Append-only.
+# Ramsey matches ML Ingestion's draft pipeline (ingestion/pipelines/ramsey_payments.py):
+# Socrata "Expenditures Data" 4htu-nawa -> bronze.ramsey_expenditures, all 41 source columns as text,
+# plus source_document_id (= dataset id '4htu-nawa'), ingested_at, and dlt's _dlt_load_id / _dlt_id.
+sources:
+  - name: bronze
+    schema: bronze
+    description: Raw county data landed by dlt. Read-only for dbt.
+    tables:
+      - name: ramsey_expenditures
+        description: Ramsey County expenditures (Socrata 4htu-nawa), latest 5,000 rows in the box sample.
+        columns:
+          - name: primary_key
+            description: Source row key, e.g. RC-0001855399-2026-12-31-0-103. Used as source_row_ref.
+          - name: supplier_name
+            description: Payee. Ramsey already replaces some payees with labels ending in "(redacted)".
+          - name: source_document_id
+            description: Set by ingestion to the Socrata dataset id. Dataset-level, not per file/extract.
+          - name: _dlt_load_id
+          - name: ingested_at
+      - name: county2_payments
+        description: >
+          PLACEHOLDER for the second PoC county (CSV or PDF), picked by the lead from
+          county_access_matrix.csv. Delete or rename when chosen.
+
+  - name: reference
+    schema: reference
+    description: "dlt-loaded reference data (e.g. reference.counties). ml_transform has read access."
+    tables:
+      - name: counties

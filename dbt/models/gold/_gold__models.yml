@@ -1,0 +1,54 @@
+version: 2
+
+models:
+  - name: transaction_public
+    description: Public API-facing transactions (all silver rows). Private-individual and unknown payees masked.
+    columns:
+      - name: transaction_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('transaction')
+                field: transaction_id
+      - name: government_unit_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('government_unit')
+                field: government_unit_id
+      - name: government_unit_name
+        data_tests: [not_null]
+      - name: transaction_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['payment', 'payroll', 'journal_entry', 'transfer', 'refund', 'other']
+      - name: payroll_component
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['gross', 'deduction', 'benefit', 'employer_contribution', 'net', 'unknown']
+      - name: payee_name
+        data_tests: [not_null]
+      - name: payee_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['organization', 'government', 'individual', 'unknown']
+      - name: is_masked
+        data_tests: [not_null]
+      - name: currency
+        data_tests: [not_null]
+      - name: source_document_id
+        data_tests: [not_null]
+
+  - name: payment_public
+    description: DEPRECATED view over gold.transaction_public. Drop once ML API switches.
+    columns:
+      - name: transaction_id
+        data_tests: [unique, not_null]

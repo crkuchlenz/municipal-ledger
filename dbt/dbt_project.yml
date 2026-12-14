@@ -1,0 +1,41 @@
+name: municipal_ledger
+version: "0.1.0"
+config-version: 2
+profile: municipal_ledger
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Label shown for masked payees (ML Data masking contract, Dec 13 2026).
+  masked_payee_label: "Private individual"
+
+seeds:
+  municipal_ledger:
+    government_unit_seed:
+      +schema: silver
+      +column_types:
+        government_unit_id: text
+        fips_county: text
+        osa_entity_id: text
+        parent_unit_id: text
+        access_channel: text
+    dq:
+      +schema: silver
+    proposed_for_dq:
+      +schema: silver
+
+models:
+  municipal_ledger:
+    staging:
+      +schema: silver
+      +materialized: view
+    silver:
+      +schema: silver
+      +materialized: table
+    gold:
+      +schema: gold
+      +materialized: table

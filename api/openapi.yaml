@@ -1,0 +1,359 @@
+openapi: 3.1.0
+info:
+  title: Municipal Ledger Transactions API
+  version: 1.0.0-draft
+  summary: Read-only public access to Minnesota local government financial transactions.
+  description: |
+    Draft v1 contract for the Municipal Ledger proof of concept (one read-only endpoint).
+
+    Data comes from the lakehouse gold layer, view `gold.payment_public`, whose column contract is
+    ML Analytics Engineering's dbt model (`dbt/models/gold/payment_public.sql`). The API connects as
+    the `ml_api_ro` role, which can only read gold.
+
+    **Privacy.** Payees who are private individuals are masked by default, and so are payees whose
+    type is unknown or not yet classified. Gold does the masking; the API re-checks it as a second layer.
+    A row is masked when gold's `payee_is_masked` is true or null, when `payee_name` is the placeholder,
+    or when a payee type column exists and is `individual`, `unknown` or null.
+
+    For a masked row: `payee_name` is `Private individual`, `is_masked` is `true`, and `payee_id`,
+    `description`, `check_number`, `invoice_number` and `payee_address` are null. Date, amount,
+    government unit, fund, department and account stay visible. No stable pseudonymous payee key is
+    returned, so masked rows cannot be linked to the same person. The `payee` filter only matches rows
+    that are *not* masked, so it cannot be used to confirm or discover an individual's name.
+
+    **Pagination.** Keyset (cursor) pagination, ordered by `transaction_date` descending, then
+    `transaction_id` (text) descending, with undated rows last. Ordering does not depend on amount.
+
+    **Null amounts.** `amount` can be null. Such rows are returned normally, but any `amount_min` or
+    `amount_max` filter excludes them. Pass the previous response's
+    `pagination.next_cursor` back as `cursor` together with the same filters.
+  contact:
+    name: Municipal Ledger
+    url: https://municipalledger.org
+  license:
+    name: License not yet decided (ASSUMED placeholder)
+servers:
+  - url: http://127.0.0.1:8000
+    description: Local development only (localhost). No public deployment exists.
+tags:
+  - name: transactions
+    description: Public payment transactions.
+paths:
+  /v1/transactions:
+    get:
+      operationId: listTransactions
+      tags: [transactions]
+      summary: List transactions
+      description: |
+        Returns one page of transactions matching the filters. All filters are combined with AND.
+        Date and amount bounds are inclusive.
+      parameters:
+        - name: government_unit
+          in: query
+          description: Government unit id (text, e.g. `mn-ramsey-county`) or exact unit name, case-insensitive (e.g. `Ramsey County`). Repeatable (OR).
+          required: false
+          explode: true
+          schema:
+            type: array
+            maxItems: 20
+            items:
+              type: string
+              minLength: 1
+              maxLength: 200
+        - name: date_from
+          in: query
+          description: Earliest transaction_date, inclusive (YYYY-MM-DD).
+          schema:
+            type: string
+            format: date
+        - name: date_to
+          in: query
+          description: Latest transaction_date, inclusive (YYYY-MM-DD).
+          schema:
+            type: string
+            format: date
+        - name: amount_min
+          in: query
+          description: Minimum amount in USD, inclusive. Decimal string or number. Rows with a null amount never match.
+          schema:
+            type: number
+        - name: amount_max
+          in: query
+          description: Maximum amount in USD, inclusive. Rows with a null amount never match.
+          schema:
+            type: number
+        - name: payee
+          in: query
+          description: |
+            Case-insensitive substring match on the public payee name. Masked rows
+            never match, whatever the search text.
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 200
+        - name: fund
+          in: query
+          description: Exact fund code, or exact fund name (case-insensitive).
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+        - name: department
+          in: query
+          description: Exact department code, or exact department name (case-insensitive).
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+        - name: limit
+          in: query
+          description: Page size.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 100
+        - name: cursor
+          in: query
+          description: Opaque cursor from `pagination.next_cursor` of the previous page.
+          schema:
+            type: string
+            maxLength: 1024
+      responses:
+        "200":
+          description: A page of transactions.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionList"
+              examples:
+                sample:
+                  value:
+                    data:
+                      - transaction_id: 3f1c9a0e5b7d4c2a8e6f0b1d2c3a4e5f
+                        government_unit: { id: mn-ramsey-county, name: Ramsey County, type: county }
+                        transaction_date: "2026-03-14"
+                        payee_name: Example Office Supply Co
+                        payee_id: 9b2d4e6f8a0c1e3f5a7b9c1d3e5f7a9b
+                        is_masked: false
+                        payee_address: null
+                        fund_code: "01"
+                        fund_name: General Fund
+                        department_code: "1200"
+                        department_name: County Manager
+                        account_code: "6201"
+                        account_name: Office Supplies
+                        ucoa_code: null
+                        amount: "2450.00"
+                        currency: USD
+                        check_number: "100234"
+                        invoice_number: null
+                        payment_method: check
+                        description: Toner cartridges
+                        source_channel: portal
+                        source_document_id: doc-7
+                        source_url: null
+                        dq_flags: []
+                      - transaction_id: 7a9b1c3d5e7f9a1b3c5d7e9f1a3b5c7d
+                        government_unit: { id: mn-ramsey-county, name: Ramsey County, type: county }
+                        transaction_date: "2026-03-14"
+                        payee_name: Private individual
+                        payee_id: null
+                        is_masked: true
+                        payee_address: null
+                        fund_code: "01"
+                        fund_name: General Fund
+                        department_code: "3400"
+                        department_name: Human Services
+                        account_code: "6300"
+                        account_name: Client Assistance
+                        ucoa_code: null
+                        amount: "180.00"
+                        currency: USD
+                        check_number: null
+                        invoice_number: null
+                        payment_method: null
+                        description: null
+                        source_channel: portal
+                        source_document_id: doc-7
+                        source_url: null
+                        dq_flags: []
+                    pagination:
+                      limit: 100
+                      next_cursor: eyJ2IjoyLCJkIjoiMjAyNi0wMy0xNCIsImlkIjoiN2E5YjFjM2QifQ
+                      has_more: true
+        "400":
+          description: A parameter is invalid (bad cursor, date_from after date_to, amount_min above amount_max, cursor reused with different filters).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: A parameter failed type or range validation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: Database unavailable or not configured, or gold.payment_public is missing contract columns.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+components:
+  schemas:
+    TransactionList:
+      type: object
+      required: [data, pagination]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+        pagination:
+          $ref: "#/components/schemas/Pagination"
+    Pagination:
+      type: object
+      required: [limit, next_cursor, has_more]
+      properties:
+        limit:
+          type: integer
+          description: Page size applied to this request.
+        next_cursor:
+          type: [string, "null"]
+          description: Opaque cursor for the next page, or null on the last page.
+        has_more:
+          type: boolean
+    Transaction:
+      type: object
+      description: |
+        One public payment transaction from gold.payment_public, following the dbt contract
+        (`dbt/models/gold/payment_public.sql`, `dbt/CONTRACT_NOTES.md`). All ids are strings.
+        `payee_alias_id` and any other payee linkage key are never returned.
+      required:
+        - transaction_id
+        - government_unit
+        - transaction_date
+        - payee_name
+        - payee_type
+        - is_masked
+        - amount
+        - currency
+      properties:
+        transaction_id:
+          type: string
+          description: Stable public id of the transaction (md5 surrogate key, text).
+        government_unit:
+          $ref: "#/components/schemas/GovernmentUnit"
+        transaction_date:
+          type: [string, "null"]
+          format: date
+        fiscal_year:
+          type: [integer, "null"]
+        payee_name:
+          type: string
+          description: Public payee name. `Private individual` when is_masked is true.
+        payee_type:
+          type: [string, "null"]
+          enum: [organization, government, individual, unknown, null]
+          description: Payee type as published by gold. Individual, unknown or null payee types are always masked.
+        payee_id:
+          type: [string, "null"]
+          description: Canonical payee id for unmasked payees. Always null on masked rows (no linkage).
+        is_masked:
+          type: boolean
+          description: True when the payee is withheld (private individual, unknown or unclassified payee).
+        payee_address:
+          type: [string, "null"]
+          description: Payee address, if the source has one. Always null on masked rows.
+        fund_code:
+          type: [string, "null"]
+        fund_name:
+          type: [string, "null"]
+        department_code:
+          type: [string, "null"]
+        department_name:
+          type: [string, "null"]
+        account_code:
+          type: [string, "null"]
+        account_name:
+          type: [string, "null"]
+        ucoa_code:
+          type: [string, "null"]
+          description: State uniform chart of accounts code, if mapped.
+        amount:
+          type: [string, "null"]
+          pattern: "^-?\\d+(\\.\\d{1,2})?$"
+          description: |
+            Amount in USD as a decimal string (no floating point). Negative values are voids/refunds.
+            Null when the source amount could not be parsed (flagged in dq_flags). Rows with a null
+            amount are still returned when no amount filter is given; any amount_min or amount_max
+            filter excludes them. Ordering does not use amount.
+          examples: ["2450.00"]
+        currency:
+          type: string
+          examples: [USD]
+        check_number:
+          type: [string, "null"]
+          description: Null on masked rows.
+        invoice_number:
+          type: [string, "null"]
+          description: Null on masked rows.
+        payment_method:
+          type: [string, "null"]
+        description:
+          type: [string, "null"]
+          description: Null on masked rows.
+        source_channel:
+          type: [string, "null"]
+          description: portal, csv_export, pdf_warrant_list, mgdpa_response, other.
+        source_document_id:
+          type: [string, "null"]
+          description: Provenance pointer to the source document the row came from.
+        source_url:
+          type: [string, "null"]
+        dq_flags:
+          type: array
+          items:
+            type: string
+    GovernmentUnit:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: [string, "null"]
+          examples: [mn-ramsey-county]
+        name:
+          type: [string, "null"]
+        type:
+          type: [string, "null"]
+          description: state, county, city, township, school_district, special_district, other.
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              description: Stable machine-readable code.
+              examples: [invalid_parameter, invalid_cursor, cursor_filter_mismatch, validation_error, database_unavailable, gold_contract_mismatch, internal_error]
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field:
+                    type: [string, "null"]
+                  issue:
+                    type: string
