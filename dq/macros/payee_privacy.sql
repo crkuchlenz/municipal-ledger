@@ -27,3 +27,28 @@ regexp_replace(
 {%- endif -%}
 'd_' || left(encode(hmac({{ normalized_col }}, '{{ salt }}', 'sha256'), 'hex'), 32)
 {%- endmacro %}
+
+{# Hybrid sensitive-context grain (DQ, Dec 13 2026): a row is sensitive when fund, department,
+   account or description contains a sensitive_context_keywords term. Gold nulls description
+   on every matching row. #}
+{% macro sensitive_context_row_match(fund_name, department_name, account_name, description, keyword) -%}
+upper(
+  coalesce({{ fund_name }}, '')
+  || ' '
+  || coalesce({{ department_name }}, '')
+  || ' '
+  || coalesce({{ account_name }}, '')
+  || ' '
+  || coalesce({{ description }}, '')
+) like '%' || {{ keyword }} || '%'
+{%- endmacro %}
+
+{# Alias-level sensitive-context masking: person-like / unknown / NULL payee types that appear
+   on any sensitive row are masked on all of that alias's rows. Organization and government
+   payees stay named. #}
+{% macro sensitive_context_masks_payee(alias_in_sensitive_context, payee_type) -%}
+(
+  coalesce({{ alias_in_sensitive_context }}, false)
+  and coalesce({{ payee_type }}, 'unknown') not in ('organization', 'government')
+)
+{%- endmacro %}

@@ -45,6 +45,7 @@ dbt/target/
 dbt/logs/
 dbt/dbt_packages/
 dbt/profiles.yml
+dbt/.user.yml
 
 # Evidence.dev dashboard (generated)
 dashboard/evidence/node_modules/

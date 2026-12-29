@@ -10,12 +10,12 @@ synthetic baseline passes:
                              or errors (>45 days)
 
 The tests build a small synthetic Ramsey-shaped dataset with dbt in a throwaway Postgres database
-(default: ml_dq_check on 127.0.0.1:55434 as user mldq). They never connect to port 5433.
+(default: ml_dq_check). They never connect to the platform database municipal_ledger.
 All payees are synthetic labels. Each defect is undone by rebuilding from the synthetic bronze.
 
 Environment:
   RC04_PROJECT_DIR  dbt project with the RC-04 files overlaid (built by the fixture if unset)
-  RC04_PG_HOST, RC04_PG_PORT, RC04_PG_USER, RC04_PG_DB
+  RC04_PG_HOST, RC04_PG_PORT, RC04_PG_USER, RC04_PG_PASSWORD, RC04_PG_DB
 """
 
 from __future__ import annotations
@@ -26,22 +26,25 @@ import shutil
 import subprocess
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import psycopg
 import pytest
 
 HERE = Path(__file__).resolve()
-# tests/dq/<file> -> repository root of the staged package
-STAGE_ROOT = HERE.parents[2]
-WORKSPACE = STAGE_ROOT.parent
-BASE_PROJECT = WORKSPACE / "rc-05" / "dbt"
-SCRATCH = WORKSPACE / "rc-04-scratch" / "pytest_project"
-DBT = WORKSPACE / "rc-05" / ".venv" / "bin" / "dbt"
+REPO_ROOT = HERE.parents[2]
+BASE_PROJECT = REPO_ROOT / "dbt"
+SCRATCH = REPO_ROOT / ".pytest_cache" / "rc04_pytest_project"
+DBT = Path(shutil.which("dbt") or (REPO_ROOT / ".venv" / "bin" / "dbt"))
 
-PG = {
-    "host": os.environ.get("RC04_PG_HOST", "127.0.0.1"),
-    "port": int(os.environ.get("RC04_PG_PORT", "55434")),
-    "user": os.environ.get("RC04_PG_USER", "mldq"),
+PG: dict[str, Any] = {
+    "host": os.environ.get("RC04_PG_HOST", os.environ.get("PGHOST", "127.0.0.1")),
+    "port": int(os.environ.get("RC04_PG_PORT", os.environ.get("PGPORT", os.environ.get("ML_PG_PORT", "55434")))),
+    "user": os.environ.get("RC04_PG_USER", os.environ.get("PGUSER", "mldq")),
+    "password": os.environ.get(
+        "RC04_PG_PASSWORD",
+        os.environ.get("PGPASSWORD", os.environ.get("ML_PG_PASSWORD", "scratch")),
+    ),
     "dbname": os.environ.get("RC04_PG_DB", "ml_dq_check"),
 }
 
@@ -98,13 +101,19 @@ MASKING_TESTS = [
 
 
 def connect():
-    if PG["port"] == 5433:
-        raise RuntimeError("Refusing to run synthetic tests against port 5433.")
-    return psycopg.connect(**PG)
+    if PG["dbname"] == "municipal_ledger":
+        raise RuntimeError("Refusing to run synthetic tests against the platform database.")
+    return psycopg.connect(
+        host=PG["host"],
+        port=PG["port"],
+        user=PG["user"],
+        password=PG["password"],
+        dbname=PG["dbname"],
+    )
 
 
 def prepare_project() -> Path:
-    """Copy the base dbt project and overlay the staged RC-04 files."""
+    """Copy the repository dbt project into a scratch directory."""
     env_dir = os.environ.get("RC04_PROJECT_DIR")
     if env_dir:
         return Path(env_dir)
@@ -115,12 +124,6 @@ def prepare_project() -> Path:
         SCRATCH,
         ignore=shutil.ignore_patterns("target", "logs", "dbt_packages", "profiles.yml"),
     )
-    staged_dbt = STAGE_ROOT / "dbt"
-    for src in staged_dbt.rglob("*"):
-        if src.is_file():
-            dst = SCRATCH / src.relative_to(staged_dbt)
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src, dst)
     (SCRATCH / "profiles.yml").write_text(
         "municipal_ledger:\n"
         "  target: dev\n"
@@ -130,7 +133,7 @@ def prepare_project() -> Path:
         f"      host: {PG['host']}\n"
         f"      port: {PG['port']}\n"
         f"      user: {PG['user']}\n"
-        "      password: scratch\n"
+        f"      password: {PG['password']}\n"
         f"      dbname: {PG['dbname']}\n"
         "      schema: silver\n"
         "      threads: 1\n"
@@ -272,8 +275,34 @@ def rebuild(project: Path) -> None:
     assert res.returncode == 0, res.stdout[-4000:] + res.stderr[-2000:]
 
 
+def _ensure_database() -> None:
+    admin = psycopg.connect(
+        host=PG["host"],
+        port=PG["port"],
+        user=PG["user"],
+        password=PG["password"],
+        dbname="postgres",
+        autocommit=True,
+    )
+    try:
+        with admin.cursor() as cur:
+            cur.execute("select 1 from pg_database where datname = %s", (PG["dbname"],))
+            if cur.fetchone() is None:
+                cur.execute(f'create database "{PG["dbname"]}"')
+    finally:
+        admin.close()
+
+
 @pytest.fixture(scope="session")
 def project() -> Iterator[Path]:
+    try:
+        _ensure_database()
+        conn = connect()
+        conn.close()
+    except Exception as exc:  # pragma: no cover - environment dependent
+        pytest.skip(f"RC-04 scratch Postgres not reachable: {type(exc).__name__}")
+    if not DBT.exists():
+        pytest.skip("dbt executable not found")
     proj = prepare_project()
     load_fixture()
     rebuild(proj)
@@ -291,7 +320,8 @@ def execute(sql: str, params: tuple = ()) -> None:
 
 
 def failing_tests(project: Path, select: list[str] | None = None) -> dict[str, tuple[str, int | None]]:
-    args = ["test"]
+    # Use build so tests run before on-run-end drops the retired gold.payment_public view.
+    args = ["build"]
     if select:
         args += ["--select", *select]
     run_dbt(project, *args)

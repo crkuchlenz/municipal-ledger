@@ -34,6 +34,21 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      postgres_api:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-throwaway-api-admin  # pragma: allowlist secret (throwaway CI value)
+          POSTGRES_DB: ml_api_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_INITDB_ARGS: --auth-host=trust
+        ports:
+          - 55433:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ml_api_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
       PGHOST: 127.0.0.1
       PGPORT: "5433"
@@ -74,6 +89,14 @@ jobs:
       - name: Load synthetic fixtures
         run: psql -X -q -v ON_ERROR_STOP=1 -f platform/ci/synthetic_fixture.sql
 
+      - name: dbt compile, build and test (synthetic bronze)
+        env:
+          ML_PG_PASSWORD: ci-throwaway-transform  # pragma: allowlist secret (throwaway CI value)
+        run: |
+          cp dbt/profiles.yml.example dbt/profiles.yml
+          uv run --frozen dbt compile --project-dir dbt --profiles-dir dbt --threads 1
+          uv run --frozen dbt build --project-dir dbt --profiles-dir dbt --threads 1
+
       - name: Check role boundaries
         run: psql -X -v ON_ERROR_STOP=1 -f platform/ci/check_grants.sql
 
@@ -100,13 +123,35 @@ jobs:
           uv run --frozen sqlfluff lint dbt/models dbt/tests dbt/macros
 
       - name: sqlfluff lint (platform SQL, plain templater)
-        run: uv run --frozen sqlfluff lint --templater jinja platform/db/init
+        run: uv run --frozen sqlfluff lint --templater jinja platform/db/init platform/ci
 
       - name: mypy
         run: uv run --frozen mypy lib pipelines ingestion api/app tests
 
+      - name: Create RC-04 scratch database
+        run: |
+          exists=$(psql -X -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = 'ml_dq_check'")
+          if [ "$exists" != "1" ]; then
+            psql -X -v ON_ERROR_STOP=1 -d postgres -c "CREATE DATABASE ml_dq_check"
+          fi
+
       - name: pytest
+        env:
+          RC04_PG_HOST: 127.0.0.1
+          RC04_PG_PORT: "5433"
+          RC04_PG_USER: municipal_ledger
+          RC04_PG_PASSWORD: ci-throwaway-admin  # pragma: allowlist secret (throwaway CI value)
+          RC04_PG_DB: ml_dq_check
         run: uv run --frozen pytest -q
+
+      - name: API scratch fixture and pytest
+        env:
+          PGPASSWORD: ci-throwaway-api-admin  # pragma: allowlist secret (throwaway CI value)
+        run: |
+          psql -X -h 127.0.0.1 -p 55433 -U postgres -d postgres -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'box') THEN CREATE ROLE box LOGIN SUPERUSER; END IF; END \$\$;"
+          psql -X -h 127.0.0.1 -p 55433 -U postgres -d ml_api_test -v ON_ERROR_STOP=1 -f api/tests/seed_fixture.sql
+          psql -X -h 127.0.0.1 -p 55433 -U postgres -d postgres -v ON_ERROR_STOP=1 -f api/tests/make_contract_db.sql
+          cd api && PYTHONPATH=. uv run --frozen pytest tests -q
 
       - name: Secret scan (detect-secrets, redacted output)
         run: uv run --frozen detect-secrets-hook --baseline .secrets.baseline $(git ls-files | grep -vE '(^|/)uv\.lock$|^\.secrets\.baseline$')

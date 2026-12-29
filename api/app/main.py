@@ -76,6 +76,13 @@ GOLD_CONTRACT_COLUMNS = [
     "source_url",
     "dq_flags",
 ]
+# Privacy-critical contract columns that must exist even when a few descriptive columns are absent.
+# is_sensitive_context is required so the API can null description on sensitive rows (fail closed).
+# payroll_component is required so the second payroll masking check can fail closed.
+PRIVACY_COLUMNS = [
+    "is_sensitive_context",
+    "payroll_component",
+]
 # Columns the API needs to answer safely. is_masked is required: without it the API cannot tell
 # masked rows apart and refuses to serve (503 gold_contract_mismatch).
 GOLD_COLUMNS = [
@@ -398,7 +405,7 @@ def load_columns(pool: ConnectionPool) -> set[str]:
     cols = {str(r["column_name"]) for r in cast(list[dict[str, Any]], rows)}
     if not cols:
         raise GoldMissing(GOLD_RELATION)
-    missing = [c for c in GOLD_COLUMNS if c not in cols]
+    missing = [c for c in GOLD_COLUMNS + PRIVACY_COLUMNS if c not in cols]
     if missing:
         raise GoldContractMismatch(f"{GOLD_RELATION} is missing contract columns: {missing}")
     return cols
@@ -410,7 +417,9 @@ def run_query(pool: ConnectionPool, cols_cached, sql_builder, limit: int):
     while True:
         attempt += 1
         try:
-            cols = cols_cached if cols_cached is not None else load_columns(pool)
+            # Always refresh the gold column set so a rebuild that adds or drops columns is
+            # visible without restarting the process.
+            cols = load_columns(pool)
             sql, params = sql_builder(cols)
             with pool.connection() as conn:
                 rows = conn.execute(sql, params).fetchall()
@@ -777,6 +786,14 @@ def list_transactions(
     for u in government_unit or []:
         if not 1 <= len(u) <= 200:
             raise ApiError(422, "validation_error", "government_unit must be 1-200 characters.")
+    for year in fiscal_year or []:
+        if year < -2147483648 or year > 2147483647:
+            raise ApiError(
+                422,
+                "validation_error",
+                "One or more parameters are invalid.",
+                [{"field": "fiscal_year", "issue": "must be a 32-bit integer"}],
+            )
     if any(t not in TRANSACTION_TYPES for t in (transaction_type or [])):
         raise ApiError(
             422,

@@ -296,8 +296,18 @@ def verify_published(root: Path) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------- swap
+def restore_interrupted_swap(dest: Path) -> None:
+    """If a previous swap died after moving dest aside, put the backup back."""
+    if dest.exists():
+        return
+    backups = sorted(dest.parent.glob(f".{dest.name}.previous-*"))
+    if backups:
+        os.replace(backups[-1], dest)
+
+
 def swap_into_place(tmp: Path, dest: Path) -> None:
     """Atomically replace dest with tmp (same filesystem). Restores the previous dest on failure."""
+    restore_interrupted_swap(dest)
     backup = dest.parent / f".{dest.name}.previous-{uuid.uuid4().hex}"
     had_previous = dest.exists()
     if had_previous:
@@ -305,7 +315,7 @@ def swap_into_place(tmp: Path, dest: Path) -> None:
     try:
         os.replace(tmp, dest)
     except OSError:
-        if had_previous:
+        if had_previous and backup.exists() and not dest.exists():
             os.replace(backup, dest)
         raise
     if had_previous:
@@ -328,6 +338,7 @@ def export(
 
     output = output.resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
+    restore_interrupted_swap(output)
     tmp = output.parent / f".{output.name}.tmp-{uuid.uuid4().hex}"
     tmp.mkdir(parents=True)
     writers: dict[int | None, PartitionWriter] = {}
@@ -336,6 +347,9 @@ def export(
         with psycopg.connect(dsn, row_factory=dict_row) as conn:
             conn.read_only = True
             conn.isolation_level = psycopg.IsolationLevel.REPEATABLE_READ
+            # ml_api_ro defaults to a 5s idle-in-transaction timeout. Masking and Parquet writes
+            # happen in Python between fetches, so raise the session timeout for this batch job.
+            conn.execute("SET idle_in_transaction_session_timeout = '30min'")
             snap = conn.execute(
                 "SELECT pg_current_snapshot()::text AS s, current_setting('transaction_isolation') AS iso, "
                 "current_setting('transaction_read_only') AS ro"
@@ -401,9 +415,13 @@ def export(
             if "amount_sum" in gold and f"{Decimal(str(gold['amount_sum'])):.2f}" != manifest["amount_sum"]:
                 raise ExportError("amount sum does not match the build-status gold amount_sum")
         expected_fys = {e["fiscal_year"] for e in approved["fiscal_years"]}
-        extra = {p["fiscal_year"] for p in partitions if p["fiscal_year"] is not None} - expected_fys
+        actual_fys = {p["fiscal_year"] for p in partitions if p["fiscal_year"] is not None}
+        extra = actual_fys - expected_fys
+        missing = expected_fys - actual_fys
         if extra:
             raise ExportError(f"gold has fiscal years not listed in the build-status file: {sorted(extra)}")
+        if missing:
+            raise ExportError(f"build-status file lists fiscal years that gold does not contain: {sorted(missing)}")
 
         (tmp / MANIFEST_NAME).write_text(json.dumps(manifest, indent=2) + "\n")
         verify_export(tmp, manifest, schema)

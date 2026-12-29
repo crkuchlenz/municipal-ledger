@@ -18,6 +18,7 @@ import time
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import dlt
 import requests
@@ -38,7 +39,7 @@ SOURCE_COLUMNS = (
     "cert_classification,cert_description,woman_owned,minority_owned,ethnicity,primary_key,"
     "supplier_classification"
 ).split(",")
-TEXT_COLUMNS = {c: {"data_type": "text"} for c in SOURCE_COLUMNS}
+TEXT_COLUMNS: dict[str, Any] = {c: {"data_type": "text"} for c in SOURCE_COLUMNS}
 PAGE_SIZE = 1000
 SLEEP_SECONDS = 1.5  # robots.txt asks Crawl-delay: 1
 

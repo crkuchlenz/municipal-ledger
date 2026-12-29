@@ -188,7 +188,7 @@ def build_manifest_rows(args: argparse.Namespace) -> list[dict[str, str]]:
         for county_key in selected_keys:
             county = matrix[county_key]
             prior = existing_manifest.get(county_key)
-            if _should_preserve(prior, preserve_sent=not args.regenerate_all):
+            if prior is not None and _should_preserve(prior, preserve_sent=not args.regenerate_all):
                 rows.append(prior)
                 continue
 
