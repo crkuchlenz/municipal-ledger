@@ -13,9 +13,9 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from lib.county_access.matrix_io import load_matrix, merge_survey_row, save_matrix
-from lib.county_access.survey import CountyAccessSurvey, CountyInput
-from pipelines.county_access_survey.source import (
+from lib.county_access.matrix_io import load_matrix, merge_survey_row, save_matrix  # noqa: E402
+from lib.county_access.survey import CountyAccessSurvey, CountyInput  # noqa: E402
+from pipelines.county_access_survey.source import (  # noqa: E402
     county_access_survey_source,
     load_counties_from_matrix,
     load_counties_from_postgres,
@@ -169,11 +169,12 @@ def main() -> None:
             destination=args.destination,
             dataset_name=args.dataset_name,
         )
-        source = county_access_survey_source(
+        county_access_survey_source(
             counties,
             request_delay_seconds=args.request_delay,
             probe_external_portals=not args.skip_external_probes,
         )
+
         # Re-use surveyed rows via a one-shot generator to avoid double HTTP work.
         @dlt.resource(name="county_access_survey", write_disposition="merge", primary_key="county_key")
         def precomputed_rows():

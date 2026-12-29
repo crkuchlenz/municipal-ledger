@@ -1,0 +1,10 @@
+source_system,source_class,payee_type,note
+ramsey_socrata_expenditures,Government,government,Ramsey supplier_classification
+ramsey_socrata_expenditures,Non-Profit,organization,Ramsey supplier_classification
+ramsey_socrata_expenditures,Small Business Enterprise,organization,Ramsey certification = business
+ramsey_socrata_expenditures,Small Minority Owned Business Enterprise,organization,Ramsey certification = business
+ramsey_socrata_expenditures,Small Woman Owned Business Enterprise,organization,Ramsey certification = business
+ramsey_socrata_expenditures,Emerging Small Business Enterprise,organization,Ramsey certification = business
+ramsey_socrata_expenditures,Emerging Small Woman Owned Business Enterprise,organization,Ramsey certification = business
+ramsey_socrata_expenditures,Emerging Small Minority Woman Owned Business Enterprise,organization,Ramsey certification = business
+ramsey_socrata_expenditures,Veteran Business Enterprise,organization,Ramsey certification = business

@@ -1,0 +1,18 @@
+source_system,account_name,payroll_component,confidence,note
+ramsey_socrata_expenditures,OPEB LIABILITY,employer_contribution,high,Employer other post-employment benefit liability. Masked until Charles rules on 13.43 subd. 2(a).
+ramsey_socrata_expenditures,DEFERRED COMPENSATION,deduction,medium,Lead: deferred comp employee contributions are deductions (private). Account may also hold employer contributions; both are masked today.
+ramsey_socrata_expenditures,HEALTH CARE SAVINGS PLAN,unknown,low,Not labeled employer vs employee. Lead maps employer HCSP to employer_contribution; leave unknown until the side is known. Masked either way.
+ramsey_socrata_expenditures,LONG-TERM DISABILITY,benefit,high,Employer-paid disability insurance benefit. Masked.
+ramsey_socrata_expenditures,LIFE INSURANCE,benefit,high,Employer-paid life insurance benefit. Masked.
+ramsey_socrata_expenditures,HEALTH & WELFARE INSURANCE,benefit,high,Insurance benefit. Masked.
+ramsey_socrata_expenditures,MILEAGE/PARKING,unknown,low,Could be employee reimbursement posted through payroll or a taxable allowance. Masked.
+ramsey_socrata_expenditures,WORKERS COMP-WAGE REPLACE,unknown,low,Wage replacement could be treated as pay; not clearly a deduction or benefit. Masked.
+ramsey_socrata_expenditures,TERMINATION & RETIREMENT PAY,unknown,low,May be gross wages (severance/payout). Not mapped to gross because gross shows names. Masked.
+ramsey_socrata_expenditures,ADMIN ALLOW-UNREIMBURSED EXP,unknown,low,Allowance; could be taxable pay or reimbursement. Masked.
+ramsey_socrata_expenditures,ELECTION JUDGE SERVICES,unknown,low,Likely pay for services but not confirmed as gross. Masked.
+ramsey_socrata_expenditures,SEVERANCE PAY,unknown,low,Likely wages but not confirmed as gross. Masked.
+ramsey_socrata_expenditures,UNIFORMS AND CLOTHING,unknown,low,Could be allowance or purchase. Masked.
+ramsey_socrata_expenditures,CONFERENCE & SEMINAR,unknown,low,Expense-type account on payroll rows. Masked.
+ramsey_socrata_expenditures,CANINE ALLOWANCE,unknown,low,Allowance; pay vs reimbursement unclear. Masked.
+ramsey_socrata_expenditures,RESERVE SALARY INCREASE,unknown,low,Budget reserve; meaning unclear. Masked.
+ramsey_socrata_expenditures,VOLUNTEER/COMM MEETING EXP,unknown,low,Expense-type account. Masked.

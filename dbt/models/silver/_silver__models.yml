@@ -1,0 +1,191 @@
+version: 2
+
+models:
+  - name: government_unit
+    description: Government units. PoC maintained from seeds/government_unit.csv.
+    columns:
+      - name: government_unit_id
+        data_tests: [unique, not_null]
+      - name: name
+        data_tests: [not_null]
+      - name: unit_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['state', 'county', 'city', 'township', 'school_district', 'special_district', 'other']
+      - name: parent_unit_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('government_unit')
+                field: government_unit_id
+
+  - name: source_document
+    description: Provenance anchor. Derived from distinct source_document_id in staged rows until ingestion writes a registry.
+    columns:
+      - name: source_document_id
+        data_tests: [unique, not_null]
+      - name: government_unit_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('government_unit')
+                field: government_unit_id
+      - name: channel
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['portal', 'csv_export', 'pdf_warrant_list', 'mgdpa_response', 'other']
+      - name: sha256
+        description: Null until ingestion captures per-extract file hashes.
+
+  - name: payee
+    description: Canonical payees (one per normalized name). payee_type drives gold masking (individual/unknown masked).
+    columns:
+      - name: payee_id
+        data_tests: [unique, not_null]
+      - name: canonical_name
+        data_tests: [not_null]
+      - name: payee_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['organization', 'government', 'individual', 'unknown', 'aggregate']
+      - name: is_individual
+        data_tests: [not_null]
+      - name: is_suppressed
+        data_tests: [not_null]
+
+  - name: payee_alias
+    description: Distinct raw payee strings per government unit mapped to a canonical payee.
+    columns:
+      - name: payee_alias_id
+        data_tests: [unique, not_null]
+      - name: payee_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('payee')
+                field: payee_id
+      - name: government_unit_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('government_unit')
+                field: government_unit_id
+      - name: payee_raw
+        data_tests: [not_null]
+
+  - name: fund
+    description: Local funds per government unit.
+    columns:
+      - name: fund_id
+        data_tests: [unique, not_null]
+      - name: government_unit_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('government_unit')
+                field: government_unit_id
+
+  - name: department
+    description: Local departments per government unit.
+    columns:
+      - name: department_id
+        data_tests: [unique, not_null]
+      - name: government_unit_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('government_unit')
+                field: government_unit_id
+
+  - name: account
+    description: Local accounts per government unit, with nullable UCOA mapping.
+    columns:
+      - name: account_id
+        data_tests: [unique, not_null]
+      - name: government_unit_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('government_unit')
+                field: government_unit_id
+      - name: mapping_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['unmapped', 'auto', 'reviewed']
+
+  - name: transaction
+    description: >
+      Canonical transaction. Grain: one source payment line, unique on (source_document_id, source_row_ref).
+      Contains payee_raw, so silver must not be readable by ml_api_ro.
+    columns:
+      - name: transaction_id
+        data_tests: [unique, not_null]
+      - name: government_unit_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('government_unit')
+                field: government_unit_id
+      - name: source_document_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('source_document')
+                field: source_document_id
+      - name: source_row_ref
+        data_tests: [not_null]
+      - name: dlt_load_id
+        data_tests: [not_null]
+      - name: payee_alias_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('payee_alias')
+                field: payee_alias_id
+      - name: payee_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('payee')
+                field: payee_id
+      - name: fund_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('fund')
+                field: fund_id
+      - name: department_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('department')
+                field: department_id
+      - name: account_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('account')
+                field: account_id
+      - name: amount
+        description: Soft for the PoC (bad parses become dq_flags); promote to not_null once sources are clean.
+      - name: currency
+        data_tests: [not_null]
+      - name: record_hash
+        data_tests: [not_null]
+      - name: payee_raw
+        description: Raw payee string. Non-public when the payee is masked.
+      - name: payee_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['organization', 'government', 'individual', 'unknown', 'aggregate']
+      - name: is_sensitive_context
+        data_tests: [not_null]

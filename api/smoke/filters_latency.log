@@ -1,0 +1,10 @@
+{'query': 'fiscal_year=2024', 'api_count': 225395, 'sql_count': 225395, 'match': True, 'pages': 226}
+{'query': 'fiscal_year=2024&fiscal_year=2025', 'api_count': 458735, 'sql_count': 458735, 'match': True, 'pages': 459}
+Traceback (most recent call last):
+  File "/workspace/municipal-ledger/api/smoke/filters_latency.py", line 36, in <module>
+    got, pages = api_count(params)
+                 ^^^^^^^^^^^^^^^^^
+  File "/workspace/municipal-ledger/api/smoke/filters_latency.py", line 15, in api_count
+    r = cl.get(base, params=p); assert r.status_code == 200, r.text
+                                       ^^^^^^^^^^^^^^^^^^^^
+AssertionError: {"error":{"code":"database_unavailable","message":"The database is unavailable."}}

@@ -1,0 +1,48 @@
+name: municipal_ledger
+version: "0.1.0"
+config-version: 2
+profile: municipal_ledger
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Label shown for masked payees (ML Data masking contract, Dec 13 2026).
+  masked_payee_label: "Private individual"
+
+seeds:
+  municipal_ledger:
+    +pre-hook: "set max_parallel_workers_per_gather = 0"
+    government_unit_seed:
+      +schema: silver
+      +column_types:
+        government_unit_id: text
+        fips_county: text
+        osa_entity_id: text
+        parent_unit_id: text
+        access_channel: text
+    dq:
+      +schema: silver
+
+models:
+  municipal_ledger:
+    +pre-hook: "set max_parallel_workers_per_gather = 0"
+    staging:
+      +schema: silver
+      +materialized: view
+    silver:
+      +schema: silver
+      +materialized: table
+    gold:
+      +schema: gold
+      +materialized: table
+
+# Platform Postgres container has a 64 MB /dev/shm; parallel queries can fail with
+# "could not resize shared memory segment". Run serially per query (session-level, no server change).
+
+# Remove the retired gold.payment_public view if it still exists (lead, Dec 14 2026). No CASCADE.
+on-run-end:
+  - "{{ drop_retired_payment_public() }}"

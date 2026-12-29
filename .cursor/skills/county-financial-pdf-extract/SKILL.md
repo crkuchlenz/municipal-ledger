@@ -49,6 +49,7 @@ import pdfplumber
 import re
 from decimal import Decimal
 
+
 def extract_warrant_tables(pdf_path: str) -> list[dict]:
     rows = []
     amount_re = re.compile(r"^\$?[\d,]+\.\d{2}$")

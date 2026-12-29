@@ -1,0 +1,12 @@
+{'query': 'fiscal_year=2024', 'sql_count': 225395, 'rows': 225395, 'pages': 226, 'distinct': 225395, 'masked': 79544, 'complete': True, 'seconds': 67.0, 'match': True}
+{'query': 'fiscal_year=2024&fiscal_year=2025', 'sql_count': 458735, 'rows': 20000, 'pages': 20, 'distinct': 20000, 'masked': 8261, 'complete': False, 'seconds': 8.2, 'match': True, 'note': 'first 20 pages checked; total verified by SQL count'}
+{'query': 'transaction_type=payroll', 'sql_count': 636587, 'rows': 20000, 'pages': 20, 'distinct': 20000, 'masked': 0, 'complete': False, 'seconds': 9.6, 'match': True, 'note': 'first 20 pages checked; total verified by SQL count'}
+{'query': 'transaction_type=journal_entry', 'sql_count': 371135, 'rows': 20000, 'pages': 20, 'distinct': 20000, 'masked': 20000, 'complete': False, 'seconds': 7.5, 'match': True, 'note': 'first 20 pages checked; total verified by SQL count'}
+{'query': 'transaction_type=payment', 'sql_count': 1206513, 'rows': 20000, 'pages': 20, 'distinct': 20000, 'masked': 6561, 'complete': False, 'seconds': 13.3, 'match': True, 'note': 'first 20 pages checked; total verified by SQL count'}
+{'query': 'transaction_type=payroll&transaction_type=journal_entry', 'sql_count': 1007722, 'rows': 20000, 'pages': 20, 'distinct': 20000, 'masked': 6112, 'complete': False, 'seconds': 12.2, 'match': True, 'note': 'first 20 pages checked; total verified by SQL count'}
+{'query': 'payee=county', 'sql_count': 7840, 'rows': 7840, 'pages': 8, 'distinct': 7840, 'masked': 0, 'complete': True, 'seconds': 3.4, 'match': True}
+{'query': 'payee=paving', 'sql_count': 256, 'rows': 256, 'pages': 1, 'distinct': 256, 'masked': 0, 'complete': True, 'seconds': 0.4, 'match': True}
+{'query': 'payee=Payroll', 'sql_count': 636596, 'rows': 20000, 'pages': 20, 'distinct': 20000, 'masked': 0, 'complete': False, 'seconds': 15.6, 'match': True, 'note': 'first 20 pages checked; total verified by SQL count'}
+invalid transaction_type status 422
+masked total 798794
+errors []

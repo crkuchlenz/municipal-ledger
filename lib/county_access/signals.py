@@ -83,9 +83,7 @@ def parse_homepage_signals(base_url: str, html: str) -> SiteSignals:
 
         if LINK_PATTERNS["opengov"].search(href):
             parsed = urlparse(href)
-            signals.opengov_url = signals.opengov_url or (
-                f"{parsed.scheme}://{parsed.netloc}/transparency"
-            )
+            signals.opengov_url = signals.opengov_url or (f"{parsed.scheme}://{parsed.netloc}/transparency")
 
         if LINK_PATTERNS["open_finance"].search(href):
             signals.open_finance_url = signals.open_finance_url or href.rstrip("/")
@@ -116,9 +114,7 @@ def parse_homepage_signals(base_url: str, html: str) -> SiteSignals:
     page_text = soup.get_text(" ", strip=True)
     emails = EMAIL_RE.findall(page_text)
     finance_emails = [
-        e
-        for e in emails
-        if any(k in e.lower() for k in ("finance", "auditor", "budget", "admin", "clerk", "obf"))
+        e for e in emails if any(k in e.lower() for k in ("finance", "auditor", "budget", "admin", "clerk", "obf"))
     ]
     if finance_emails:
         signals.finance_contact = finance_emails[0]
@@ -135,13 +131,9 @@ def is_govqa_portal(html: str) -> bool:
 
 def is_opengov_portal(html: str) -> bool:
     lowered = html.lower()
-    return "opengov" in lowered and any(
-        token in lowered for token in ("transparency", "powered by opengov", "budget")
-    )
+    return "opengov" in lowered and any(token in lowered for token in ("transparency", "powered by opengov", "budget"))
 
 
 def is_open_finance_portal(html: str) -> bool:
     lowered = html.lower()
-    return "open finance" in lowered or (
-        "open" in lowered and "expenditure" in lowered and "finance" in lowered
-    )
+    return "open finance" in lowered or ("open" in lowered and "expenditure" in lowered and "finance" in lowered)

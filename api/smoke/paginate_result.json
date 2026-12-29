@@ -1,0 +1,12 @@
+{
+ "rows": 2214235,
+ "distinct_ids": 2214235,
+ "duplicates": 0,
+ "pages": 2215,
+ "masked_rows_checked": 815760,
+ "violations": {},
+ "examples": [],
+ "aggregate_rows": 636587,
+ "sensitive_rows_with_description": 0,
+ "seconds": 1373.5
+}

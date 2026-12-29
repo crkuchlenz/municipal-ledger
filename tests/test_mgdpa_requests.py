@@ -6,7 +6,6 @@ from lib.mgdpa.send import send_manifest_rows
 from lib.mgdpa.smtp import SmtpConfig, build_message
 from lib.mgdpa.template import RequestContext, render_email
 
-
 SAMPLE_TEMPLATE = """\
 # Minnesota Government Data Practices Act — County Financial Transaction Request
 
@@ -15,7 +14,7 @@ SAMPLE_TEMPLATE = """\
 **Date:** [YYYY-MM-DD]
 **Re:** Request for public financial transaction data under Minn. Stat. Chapter 13
 
-This is a formal request for access to government data under the **Minnesota Government Data Practices Act (MGDPA)**, Minnesota Statutes, Chapter 13 — not the federal FOIA.
+I am writing to the responsible authority for **[County Name]**. This is a formal request for access to government data under the **Minnesota Government Data Practices Act (MGDPA)**, Minnesota Statutes, Chapter 13 — not the federal FOIA.
 
 **Contact (optional under MGDPA, but provided for follow-up):**
 [Name] · [Email] · [Phone]
@@ -35,6 +34,7 @@ def test_render_email_replaces_placeholders() -> None:
     )
     assert subject == "MGDPA request — Scott County financial transaction data"
     assert "Scott County" in body
+    assert "[County Name]" not in body
     assert "ledger@example.org" in body
     assert "555-0100" in body
     assert "2026-06-24" in body

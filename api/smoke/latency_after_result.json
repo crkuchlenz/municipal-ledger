@@ -1,0 +1,164 @@
+[
+ {
+  "query": "first page, unfiltered (limit=100)",
+  "n": 60,
+  "p50_ms": 7.4,
+  "p95_ms": 9.4,
+  "max_ms": 10.2,
+  "statuses": {
+   "200": 60
+  },
+  "plan": [
+   "Index Scan"
+  ],
+  "indexes": [
+   "gold_tp_keyset_idx"
+  ],
+  "sort_nodes": 0,
+  "exec_ms": 0.347
+ },
+ {
+  "query": "fiscal_year=2024 (limit=100)",
+  "n": 60,
+  "p50_ms": 7.2,
+  "p95_ms": 8.9,
+  "max_ms": 11.3,
+  "statuses": {
+   "200": 60
+  },
+  "plan": [
+   "Index Scan"
+  ],
+  "indexes": [
+   "gold_tp_fy_keyset_idx"
+  ],
+  "sort_nodes": 0,
+  "exec_ms": 0.305
+ },
+ {
+  "query": "transaction_type=payroll (limit=100)",
+  "n": 60,
+  "p50_ms": 8.2,
+  "p95_ms": 10.0,
+  "max_ms": 10.2,
+  "statuses": {
+   "200": 60
+  },
+  "plan": [
+   "Index Scan"
+  ],
+  "indexes": [
+   "gold_tp_type_keyset_idx"
+  ],
+  "sort_nodes": 0,
+  "exec_ms": 0.647
+ },
+ {
+  "query": "payee=county (limit=100)",
+  "n": 60,
+  "p50_ms": 49.1,
+  "p95_ms": 57.7,
+  "max_ms": 58.2,
+  "statuses": {
+   "200": 60
+  },
+  "plan": [
+   "Index Scan"
+  ],
+  "indexes": [
+   "gold_tp_keyset_idx"
+  ],
+  "sort_nodes": 0,
+  "exec_ms": 40.319
+ },
+ {
+  "query": "government_unit + date range (limit=100)",
+  "n": 60,
+  "p50_ms": 19.0,
+  "p95_ms": 21.7,
+  "max_ms": 25.4,
+  "statuses": {
+   "200": 60
+  },
+  "plan": [
+   "Index Scan"
+  ],
+  "indexes": [
+   "gold_tp_keyset_idx"
+  ],
+  "sort_nodes": 0,
+  "exec_ms": 15.051
+ },
+ {
+  "query": "amount range 10000..50000 (limit=100)",
+  "n": 60,
+  "p50_ms": 9.0,
+  "p95_ms": 11.6,
+  "max_ms": 11.7,
+  "statuses": {
+   "200": 60
+  },
+  "plan": [
+   "Index Scan"
+  ],
+  "indexes": [
+   "gold_tp_keyset_idx"
+  ],
+  "sort_nodes": 0,
+  "exec_ms": 2.116
+ },
+ {
+  "query": "deep cursor page, after row 1,500,000 (limit=100)",
+  "n": 60,
+  "p50_ms": 36.0,
+  "p95_ms": 41.0,
+  "max_ms": 43.0,
+  "statuses": {
+   "200": 60
+  },
+  "plan": [
+   "Index Scan"
+  ],
+  "indexes": [
+   "gold_tp_keyset_idx"
+  ],
+  "sort_nodes": 0,
+  "exec_ms": 30.242
+ },
+ {
+  "query": "transaction_type=payroll & journal_entry (limit=100)",
+  "n": 60,
+  "p50_ms": 8.3,
+  "p95_ms": 11.1,
+  "max_ms": 11.2,
+  "statuses": {
+   "200": 60
+  },
+  "plan": [
+   "Index Scan"
+  ],
+  "indexes": [
+   "gold_tp_type_keyset_idx"
+  ],
+  "sort_nodes": 0,
+  "exec_ms": 0.32
+ },
+ {
+  "query": "fiscal_year=2023 & 2024 (limit=100)",
+  "n": 60,
+  "p50_ms": 7.6,
+  "p95_ms": 8.9,
+  "max_ms": 9.8,
+  "statuses": {
+   "200": 60
+  },
+  "plan": [
+   "Index Scan"
+  ],
+  "indexes": [
+   "gold_tp_fy_keyset_idx"
+  ],
+  "sort_nodes": 0,
+  "exec_ms": 0.39
+ }
+]

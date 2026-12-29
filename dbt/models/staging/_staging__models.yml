@@ -1,0 +1,30 @@
+version: 2
+
+models:
+  - name: stg_ramsey__payments
+    description: Staging for Ramsey expenditures (bronze.ramsey_expenditures), mapped to the common staging contract.
+    columns:
+      - name: government_unit_id
+        data_tests: [not_null]
+      - name: source_document_id
+        data_tests: [not_null]
+      - name: source_row_ref
+        data_tests: [not_null]
+
+  - name: stg_county2__payments
+    description: PLACEHOLDER staging for PoC county #2 (disabled until chosen).
+
+  - name: int_payments_unioned
+    description: All county staging models unioned on the common contract, plus payee_normalized and record_hash.
+    columns:
+      - name: government_unit_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('government_unit')
+                field: government_unit_id
+      - name: source_document_id
+        data_tests: [not_null]
+      - name: source_row_ref
+        data_tests: [not_null]

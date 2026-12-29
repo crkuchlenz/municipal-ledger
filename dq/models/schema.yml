@@ -1,0 +1,220 @@
+version: 2
+
+# Municipal Ledger PoC - DRAFT dbt schema tests (ML Data Quality & Governance, Dec 13 2026)
+# Not run yet: written on the box only; not placed in the repo on crkuchlenz-mint.
+#
+# Model names follow poc-plan.md (silver.*, gold.payment_public).
+# Column names follow roadmap-draft.md section 4 (ml.payment ...) with payment -> transaction.
+# Names aligned to ML Analytics Engineering's dbt/ models where they exist (payee_name, payee_type).
+# AE owns final model and column names in dbt/; reconcile with AE directly.
+#
+# Uses only built-in dbt generic tests (unique, not_null, accepted_values, relationships).
+# No packages.yml needed. Ranges, provenance and reconciliation are singular tests in tests/.
+# Suggested dbt_project.yml: vars: {dq_date_floor: '1990-01-01', dq_amount_outlier_warn: 10000000,
+#   dq_amount_absurd_fail: 1000000000, dq_recon_amount_tolerance: 0.01}
+
+sources:
+  - name: bronze
+    description: "Raw as landed by dlt, append-only. Table names are placeholders (plan: bronze.<source>_*)."
+    schema: bronze
+    tables:
+      - name: ramsey_transactions
+        description: "PLACEHOLDER name for the Ramsey portal load. Must carry source_document_id, _dlt_load_id, ingested_at."
+        columns:
+          - name: source_document_id
+            tests: [not_null]
+          - name: _dlt_load_id
+            tests: [not_null]
+          - name: ingested_at
+            tests: [not_null]
+
+models:
+  - name: government_unit
+    description: "silver.government_unit - one row per local government unit."
+    columns:
+      - name: government_unit_id
+        tests: [unique, not_null]
+      - name: name
+        tests: [not_null]
+      - name: unit_type
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['county', 'city', 'township', 'school_district', 'special_district', 'other']
+
+  - name: source_document
+    description: "silver.source_document - provenance anchor. Every transaction must trace to one row here."
+    columns:
+      - name: source_document_id
+        tests: [unique, not_null]
+      - name: government_unit_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('government_unit')
+              field: government_unit_id
+      - name: channel
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['portal', 'csv_export', 'pdf_warrant_list', 'mgdpa_response', 'other']
+      - name: retrieved_at
+        description: "When the document/export was retrieved from the source."
+        tests: [not_null]
+      - name: sha256
+        tests: [unique, not_null]
+      - name: storage_uri
+        tests: [not_null]
+      # source_url is checked by tests/assert_source_document_has_locator.sql (URL or, for MGDPA responses, storage_uri)
+
+  - name: ingestion_run
+    columns:
+      - name: ingestion_run_id
+        tests: [unique, not_null]
+      - name: status
+        tests:
+          - accepted_values:
+              values: ['running', 'succeeded', 'failed']
+
+  - name: payee
+    description: "silver.payee - canonical_name can be a private individual's name. Silver is hidden from ml_api_ro only; never public."
+    columns:
+      - name: payee_id
+        tests: [unique, not_null]
+      - name: canonical_name
+        tests: [not_null]
+      - name: payee_kind
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['organization', 'government', 'individual', 'unknown']
+
+  - name: payee_alias
+    description: "silver.payee_alias - RESTRICTED: raw_name as it appeared in the source."
+    columns:
+      - name: payee_alias_id
+        tests: [unique, not_null]
+      - name: raw_name
+        tests: [not_null]
+      - name: payee_id
+        tests:
+          - relationships:
+              to: ref('payee')
+              field: payee_id
+
+  - name: transaction
+    description: "silver.transaction - canonical transactions. RESTRICTED: payee_raw may be an individual's name."
+    columns:
+      - name: transaction_id
+        tests: [unique, not_null]
+      - name: government_unit_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('government_unit')
+              field: government_unit_id
+      - name: source_document_id
+        description: "Provenance: FK to silver.source_document (URL/file, sha256, retrieved_at)."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('source_document')
+              field: source_document_id
+      - name: ingestion_run_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('ingestion_run')
+              field: ingestion_run_id
+      - name: source_row_ref
+        description: "Row/line/page reference inside the source document."
+        tests: [not_null]
+      - name: transaction_date
+        description: "Range/future/fiscal-period checks: tests/assert_transaction_dates_*.sql"
+        tests: [not_null]
+      - name: payee_raw
+        tests: [not_null]
+      - name: payee_id
+        tests:
+          - relationships:
+              to: ref('payee')
+              field: payee_id
+      - name: amount
+        description: "numeric(14,2). Zero/negative/outlier checks: tests/assert_transaction_amounts_*.sql"
+        tests: [not_null]
+      - name: record_hash
+        tests: [not_null]
+      # record_hash uniqueness per government unit is checked by tests/assert_transaction_no_duplicate_record_hash.sql
+
+  - name: transaction_reject
+    description: "silver.transaction_reject - rows dropped between bronze and silver, with a reason. Input to reconciliation."
+    columns:
+      - name: source_document_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('source_document')
+              field: source_document_id
+      - name: source_row_ref
+        tests: [not_null]
+      - name: reject_reason
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['header_or_footer', 'subtotal_or_total_row', 'blank_row', 'non_transaction_row',
+                         'duplicate_source_row', 'unparseable_amount', 'unparseable_date', 'missing_payee',
+                         'out_of_scope_record_type']
+      - name: amount_parsed
+        description: "Parsed amount if parseable, else NULL (reconciliation reports NULLs separately)."
+
+  - name: payment_public
+    description: "gold.payment_public - API-facing, masked. Must never expose payee_raw or an unmasked individual name."
+    columns:
+      - name: transaction_id
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              to: ref('transaction')
+              field: transaction_id
+      - name: government_unit_id
+        tests: [not_null]
+      - name: transaction_date
+        tests: [not_null]
+      - name: amount
+        tests: [not_null]
+      - name: transaction_type
+        description: "vendor_payment | payroll | journal_entry | other. Every type is published (completeness first)."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['vendor_payment', 'payroll', 'journal_entry', 'other']
+      - name: pay_component
+        description: "Payroll line subtype: gross | deduction | benefit | garnishment | other | unknown. NULL for non-payroll rows. Unknown fails closed to masked."
+        tests:
+          - accepted_values:
+              values: ['gross', 'deduction', 'benefit', 'garnishment', 'other', 'unknown']
+      - name: payee_name
+        description: "Organization/government name, employee name on payroll gross rows, or 'Private individual' when masked."
+        tests: [not_null]
+      - name: payee_type
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['organization', 'government', 'individual', 'unknown']
+      - name: is_masked
+        tests:
+          - not_null
+          - accepted_values:
+              values: [true, false]
+              quote: false
+      - name: payee_id
+        description: "Surrogate payee id for UNMASKED org/government payees only; must be NULL on masked rows (lead decision 0/3)."
+      - name: source_document_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('source_document')
+              field: source_document_id
+      - name: retrieved_at
+        tests: [not_null]

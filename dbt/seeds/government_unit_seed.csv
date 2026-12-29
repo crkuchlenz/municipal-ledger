@@ -1,0 +1,3 @@
+government_unit_id,name,unit_type,state,fips_county,osa_entity_id,parent_unit_id,access_channel
+mn-ramsey-county,Ramsey County,county,MN,123,,,portal
+mn-state-of-minnesota,State of Minnesota,state,MN,,,,
