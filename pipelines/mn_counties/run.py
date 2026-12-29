@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from pipelines.mn_counties.source import build_source_from_env, mn_counties_source
+from pipelines.mn_counties.source import build_source_from_env, mn_counties_source  # noqa: E402
 
 FIXTURE_PATH = ROOT / "tests" / "fixtures" / "counties_page.html"
 

@@ -160,14 +160,8 @@ def run_results(project: Path) -> dict[str, tuple[str, int | None]]:
     return out
 
 
-def matching(
-    results: dict[str, tuple[str, int | None]], name: str
-) -> list[tuple[str, int | None]]:
-    return [
-        v
-        for k, v in results.items()
-        if k.startswith("test.") and name in k.split(".")[2]
-    ]
+def matching(results: dict[str, tuple[str, int | None]], name: str) -> list[tuple[str, int | None]]:
+    return [v for k, v in results.items() if k.startswith("test.") and name in k.split(".")[2]]
 
 
 def bronze_row(
@@ -251,9 +245,7 @@ def load_fixture() -> None:
             "DEFERRED COMPENSATION",
         ),
         bronze_row("SYN-2505", "2025", "L2", True, "Employee", "25.00"),
-        bronze_row(
-            "SYN-2506", "2025", "L2", True, "JOURNAL ENTRY", "-10.00", "Journal Entry"
-        ),
+        bronze_row("SYN-2506", "2025", "L2", True, "JOURNAL ENTRY", "-10.00", "Journal Entry"),
         bronze_row("SYN-2507", "2025", "L2", True, "CITY OF SYNTHETIC", "300.00"),
         bronze_row("SYN-2501", "2025", "L3", False, "SYNTHETIC VENDOR LLC", "999.00"),
         # FY2024: one complete load.
@@ -298,9 +290,7 @@ def execute(sql: str, params: tuple = ()) -> None:
         conn.close()
 
 
-def failing_tests(
-    project: Path, select: list[str] | None = None
-) -> dict[str, tuple[str, int | None]]:
+def failing_tests(project: Path, select: list[str] | None = None) -> dict[str, tuple[str, int | None]]:
     args = ["test"]
     if select:
         args += ["--select", *select]
@@ -358,11 +348,7 @@ def test_unmasked_individual_detected_by_masking_tests(project: Path) -> None:
     )
     try:
         bad = failing_tests(project, MASKING_TESTS)
-        caught = [
-            name
-            for name in MASKING_TESTS
-            if any(v[0] == "fail" for v in matching(bad, name.split(".")[-1]))
-        ]
+        caught = [name for name in MASKING_TESTS if any(v[0] == "fail" for v in matching(bad, name.split(".")[-1]))]
         assert caught, bad
     finally:
         rebuild(project)
@@ -403,7 +389,5 @@ def test_sample_load_does_not_refresh_freshness(project: Path) -> None:
         )
         assert freshness_status(project) == "error"
     finally:
-        execute(
-            "delete from bronze.ramsey_expenditures where primary_key = 'SYN-SAMPLE'"
-        )
+        execute("delete from bronze.ramsey_expenditures where primary_key = 'SYN-SAMPLE'")
         set_load_age(2)

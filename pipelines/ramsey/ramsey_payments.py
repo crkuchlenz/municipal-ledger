@@ -9,14 +9,15 @@ Usage (from /workspace/municipal-ledger/ingestion):
     .venv/bin/python pipelines/ramsey_payments.py --fiscal-year 2025
     .venv/bin/python pipelines/ramsey_payments.py --incremental   # only rows with payment_date > last seen
 """
+
 from __future__ import annotations
 
 import argparse
 import os
 import time
-from datetime import datetime, timezone
+from collections.abc import Iterator
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Iterator
 
 import dlt
 import requests
@@ -73,7 +74,7 @@ def ramsey_expenditures(
     newest = last_seen
     session = requests.Session()
     session.headers["User-Agent"] = USER_AGENT
-    ingested_at = datetime.now(timezone.utc).isoformat()
+    ingested_at = datetime.now(UTC).isoformat()
 
     where = []
     if fiscal_year:

@@ -43,9 +43,7 @@ class SmtpConfig:
         ]
         if missing:
             raise ValueError(
-                "Missing SMTP configuration: "
-                + ", ".join(missing)
-                + ". Set credentials in .env before using --send.",
+                "Missing SMTP configuration: " + ", ".join(missing) + ". Set credentials in .env before using --send.",
             )
 
         return cls(

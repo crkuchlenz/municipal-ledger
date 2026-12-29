@@ -43,14 +43,11 @@ def send_manifest_rows(
             if skip_govqa_without_email and row.get("govqa_url"):
                 stats["skipped_govqa"] += 1
                 row["notes"] = (
-                    (row.get("notes") or "")
-                    + " Skipped email send: use GovQA portal; no recipient email resolved."
+                    (row.get("notes") or "") + " Skipped email send: use GovQA portal; no recipient email resolved."
                 ).strip()
             else:
                 stats["skipped_no_recipient"] += 1
-                row["notes"] = (
-                    (row.get("notes") or "") + " Skipped email send: recipient email missing."
-                ).strip()
+                row["notes"] = ((row.get("notes") or "") + " Skipped email send: recipient email missing.").strip()
             continue
 
         subject = row.get("request_subject", "")

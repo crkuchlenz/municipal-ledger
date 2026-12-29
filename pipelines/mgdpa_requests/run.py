@@ -11,16 +11,16 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from lib.env import load_dotenv
+from lib.env import load_dotenv  # noqa: E402
 
 load_dotenv(ROOT / ".env", override=True)
 
-from lib.county_access.matrix_io import load_matrix
-from lib.mgdpa.contacts import ContactResolver
-from lib.mgdpa.manifest import load_manifest, save_manifest
-from lib.mgdpa.send import send_manifest_rows
-from lib.mgdpa.smtp import SmtpConfig
-from lib.mgdpa.template import RequestContext, load_template, render_email
+from lib.county_access.matrix_io import load_matrix  # noqa: E402
+from lib.mgdpa.contacts import ContactResolver  # noqa: E402
+from lib.mgdpa.manifest import load_manifest, save_manifest  # noqa: E402
+from lib.mgdpa.send import send_manifest_rows  # noqa: E402
+from lib.mgdpa.smtp import SmtpConfig  # noqa: E402
+from lib.mgdpa.template import RequestContext, load_template, render_email  # noqa: E402
 
 DEFAULT_MATRIX_PATH = ROOT / "docs" / "research" / "county_access_matrix.csv"
 DEFAULT_OUTPUT_DIR = ROOT / "data" / "mgdpa_requests"
@@ -205,9 +205,7 @@ def build_manifest_rows(args: argparse.Namespace) -> list[dict[str, str]]:
 
             email_path = emails_dir / f"{county_key}.md"
             email_path.write_text(
-                f"To: {contact.email or '[LOOKUP REQUIRED — see data_practices_url]'}\n"
-                f"Subject: {subject}\n\n"
-                f"{body}\n",
+                f"To: {contact.email or '[LOOKUP REQUIRED — see data_practices_url]'}\nSubject: {subject}\n\n{body}\n",
                 encoding="utf-8",
             )
 

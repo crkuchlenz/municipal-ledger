@@ -4,11 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 DEFAULT_TEMPLATE_PATH = (
-    Path(__file__).resolve().parents[2]
-    / "docs"
-    / "research"
-    / "templates"
-    / "mgdpa-transaction-request.md"
+    Path(__file__).resolve().parents[2] / "docs" / "research" / "templates" / "mgdpa-transaction-request.md"
 )
 
 DEFAULT_DATE_RANGE_START = "January 1, 2025"

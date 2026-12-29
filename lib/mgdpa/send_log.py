@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import csv
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 SEND_LOG_COLUMNS = [
@@ -41,7 +41,7 @@ class SendLog:
         error: str = "",
     ) -> None:
         row = {
-            "logged_at": datetime.now(timezone.utc).isoformat(),
+            "logged_at": datetime.now(UTC).isoformat(),
             "county_key": county_key,
             "county_name": county_name,
             "to_email": to_email,
