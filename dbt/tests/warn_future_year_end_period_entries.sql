@@ -3,7 +3,12 @@
 -- assert_future_dates_other_than_year_end.
 {{ config(severity='warn') }}
 
-select transaction_id, transaction_date, transaction_type, fiscal_period
+select
+    transaction_id,
+    transaction_date,
+    transaction_type,
+    fiscal_period
 from {{ ref('transaction') }}
-where transaction_date > current_date
-  and is_year_end_period_entry
+where
+    transaction_date > current_date
+    and is_year_end_period_entry

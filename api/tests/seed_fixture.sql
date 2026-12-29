@@ -1,12 +1,18 @@
--- Scratch fixture for local API testing on the box only.
--- gold.transaction_public follows ML Analytics Engineering's dbt model
--- dbt/models/gold/transaction_public.sql (Dec 13 2026, 21:58 CT); gold.payment_public is its
--- deprecated alias view. Text ids, is_masked plus the deprecated alias payee_is_masked,
--- transaction_type, and payee_public_id (DQ proposal, never returned by the API).
--- Some rows deliberately simulate gold FAILING to mask, to test the API's second layer.
+-- Guard (Dec 14 2026, ML Analytics Engineering cleanup): refuse to drop anything unless connected to the
+-- API scratch database ml_api_test on the scratch server (port 55433). Runs before the DROP DATABASE lines.
+-- Protects municipal_ledger on ml-ae-pg16 and the platform DB.
+DO $guard$ BEGIN
+  IF current_database() <> 'ml_api_test' OR inet_server_port() <> 55433 THEN
+    RAISE EXCEPTION 'seed_fixture.sql may only run against ml_api_test, connected to % on port %', current_database(), inet_server_port();
+  END IF;
+END $guard$;
 DROP DATABASE IF EXISTS ml_api_alias;
 DROP DATABASE IF EXISTS ml_api_notype;
-DROP DATABASE IF EXISTS ml_api_oldname;
+-- Scratch fixture for local API testing on the box only.
+-- gold.transaction_public follows ML Analytics Engineering's dbt model
+-- dbt/models/gold/transaction_public.sql, gold contract v1 (RC-03, Dec 28 2026): 33 columns.
+-- The deprecated alias payee_is_masked and the DQ proposal payee_public_id are dropped below.
+-- Some rows deliberately simulate gold FAILING to mask, to test the API's second layer.
 DROP SCHEMA IF EXISTS gold CASCADE;
 DROP ROLE IF EXISTS ml_api_ro;
 CREATE ROLE ml_api_ro LOGIN PASSWORD 'local-test-only';
@@ -21,7 +27,6 @@ CREATE ROLE ml_api_ro LOGIN PASSWORD 'local-test-only';
 SET statement_timeout = 0;
 SET lock_timeout = 0;
 SET idle_in_transaction_session_timeout = 0;
-SET transaction_timeout = 0;
 SET client_encoding = 'UTF8';
 SET standard_conforming_strings = on;
 SELECT pg_catalog.set_config('search_path', '', false);
@@ -44,7 +49,7 @@ SET default_tablespace = '';
 SET default_table_access_method = heap;
 
 --
--- Name: payment_public; Type: TABLE; Schema: gold; Owner: box
+-- Name: transaction_public; Type: TABLE; Schema: gold; Owner: box
 --
 
 CREATE TABLE gold.transaction_public (
@@ -86,7 +91,7 @@ CREATE TABLE gold.transaction_public (
 ALTER TABLE gold.transaction_public OWNER TO box;
 
 --
--- Data for Name: payment_public; Type: TABLE DATA; Schema: gold; Owner: box
+-- Data for Name: transaction_public; Type: TABLE DATA; Schema: gold; Owner: box
 --
 
 INSERT INTO gold.transaction_public VALUES ('t01', 'mn-ramsey-county', 'Ramsey County', 'county', '2026-03-14', 2026, 'Example Office Supply Co', 'organization', false, false, 'p-office', 'a-office', '1 Supply Way', 2450.00, 'USD', '01', 'General Fund', '1200', 'County Manager', '6201', 'Office Supplies', NULL, '100234', 'check', 'Toner cartridges', 'INV-1', 'portal', '4htu-nawa', NULL, NULL, 'payment', 'pub-t01');
@@ -113,7 +118,7 @@ INSERT INTO gold.transaction_public VALUES ('t21', 'mn-ramsey-county', 'Ramsey C
 
 
 --
--- Name: payment_public transaction_public_pkey; Type: CONSTRAINT; Schema: gold; Owner: box
+-- Name: transaction_public transaction_public_pkey; Type: CONSTRAINT; Schema: gold; Owner: box
 --
 
 -- payroll gross row, employee named, payee_type individual: gold leaves it unmasked -> visible
@@ -139,7 +144,7 @@ GRANT USAGE ON SCHEMA gold TO ml_api_ro;
 
 
 --
--- Name: TABLE payment_public; Type: ACL; Schema: gold; Owner: box
+-- Name: TABLE transaction_public; Type: ACL; Schema: gold; Owner: box
 --
 
 -- payroll_component (gold.transaction_public, round 2)
@@ -147,9 +152,44 @@ ALTER TABLE gold.transaction_public ADD COLUMN payroll_component text;
 UPDATE gold.transaction_public SET payroll_component = CASE transaction_id
   WHEN 't16' THEN 'gross' WHEN 't22' THEN 'gross' WHEN 't23' THEN 'gross' WHEN 't17' THEN 'deduction' END;
 
--- deprecated alias, as in dbt since Dec 13 2026 21:58 CT
-CREATE VIEW gold.payment_public AS SELECT * FROM gold.transaction_public;
-GRANT SELECT ON TABLE gold.transaction_public, gold.payment_public TO ml_api_ro;
+
+-- second payroll check (architect ~22:03 CT). Rows below are dated 2026-02-28.
+INSERT INTO gold.transaction_public VALUES
+ -- aggregate payroll row (Ramsey payee literally 'Payroll'): not a person, unmasked, component null
+ ('t24', 'mn-ramsey-county', 'Ramsey County', 'county', '2026-02-28', 2026, 'Payroll', 'aggregate', false, false, NULL, NULL, NULL, 5400.00, 'USD', '01', 'General Fund', '1200', 'County Manager', '6100', 'Salaries', NULL, 'PR-5', 'Payroll', 'Payroll register', NULL, 'portal', '4htu-nawa', NULL, NULL, 'payroll', NULL),
+ -- aggregate payroll row, benefit component: aggregate exception keeps it unmasked
+ ('t25', 'mn-ramsey-county', 'Ramsey County', 'county', '2026-02-28', 2026, 'Payroll', 'aggregate', false, false, NULL, NULL, NULL, 900.00, 'USD', '01', 'General Fund', '1200', 'County Manager', '6102', 'Benefits', NULL, 'PR-6', 'Payroll', NULL, NULL, 'portal', '4htu-nawa', NULL, NULL, 'payroll', NULL),
+ -- deduction row that gold WRONGLY left unmasked: API second check masks it
+ ('t26', 'mn-ramsey-county', 'Ramsey County', 'county', '2026-02-28', 2026, 'Erin Leaky Deduct', 'organization', false, false, 'p-erin', 'a-erin', '26 Pay St', -150.00, 'USD', '01', 'General Fund', '1200', 'County Manager', '6101', 'Deductions', NULL, 'PR-7', 'Payroll', 'Deduction Erin', 'INV-26', 'portal', '4htu-nawa', NULL, NULL, 'payroll', 'pub-t26'),
+ -- payroll row with NULL component, gold left unmasked: API second check masks it
+ ('t27', 'mn-ramsey-county', 'Ramsey County', 'county', '2026-02-28', 2026, 'Finn Null Component', 'organization', false, false, 'p-finn', 'a-finn', NULL, 100.00, 'USD', '01', 'General Fund', '1200', 'County Manager', '6100', 'Salaries', NULL, 'PR-8', 'Payroll', NULL, NULL, 'portal', '4htu-nawa', NULL, NULL, 'payroll', 'pub-t27'),
+ -- aggregate row that gold masked (is_masked true): gold stays authoritative, masked
+ ('t28', 'mn-ramsey-county', 'Ramsey County', 'county', '2026-02-28', 2026, 'Private individual', 'aggregate', true, true, NULL, NULL, NULL, 50.00, 'USD', '01', 'General Fund', '1200', 'County Manager', '6100', 'Salaries', NULL, 'PR-9', 'Payroll', NULL, NULL, 'portal', '4htu-nawa', NULL, NULL, 'payroll', NULL);
+UPDATE gold.transaction_public SET payroll_component = CASE transaction_id
+  WHEN 't25' THEN 'benefit' WHEN 't26' THEN 'deduction' END WHERE transaction_id IN ('t25', 't26');
+
+-- is_sensitive_context (CONTRACT_NOTES round 3): t04 is an unmasked org in a sensitive context,
+-- gold already nulled its description; t12 is masked.
+ALTER TABLE gold.transaction_public ADD COLUMN is_sensitive_context boolean NOT NULL DEFAULT false;
+UPDATE gold.transaction_public SET is_sensitive_context = true, description = NULL WHERE transaction_id = 't04';
+UPDATE gold.transaction_public SET is_sensitive_context = true WHERE transaction_id = 't12';
+-- t06: gold FAILED to null description on a sensitive-context row; API must null it.
+UPDATE gold.transaction_public SET is_sensitive_context = true WHERE transaction_id = 't06';
+
+GRANT SELECT ON TABLE gold.transaction_public TO ml_api_ro;
+
+-- gold contract v1: remove the deprecated alias and the never-published DQ proposal column,
+-- and add fiscal_period so the fixture has all 33 contract columns.
+ALTER TABLE gold.transaction_public DROP COLUMN payee_is_masked;
+ALTER TABLE gold.transaction_public DROP COLUMN payee_public_id;
+ALTER TABLE gold.transaction_public ADD COLUMN fiscal_period integer;
+UPDATE gold.transaction_public SET fiscal_period = EXTRACT(MONTH FROM transaction_date)::integer;
+
+-- Role settings from RC-05 platform/db/init/02-roles-and-grants.sh (the API no longer sets
+-- random_page_cost per session).
+ALTER ROLE ml_api_ro SET random_page_cost = 1.1;
+ALTER ROLE ml_api_ro SET jit = off;
+ALTER ROLE ml_api_ro SET idle_in_transaction_session_timeout = '5s';
 
 
 --
@@ -161,9 +201,3 @@ GRANT SELECT ON TABLE gold.transaction_public, gold.payment_public TO ml_api_ro;
 
 REVOKE ALL ON SCHEMA gold FROM PUBLIC;
 GRANT USAGE ON SCHEMA gold TO ml_api_ro;
--- database that only has the deprecated alias name
-DROP DATABASE IF EXISTS ml_api_oldname;
-CREATE DATABASE ml_api_oldname TEMPLATE ml_api_test;
-\connect ml_api_oldname
-DROP VIEW gold.payment_public;
-ALTER TABLE gold.transaction_public RENAME TO payment_public;

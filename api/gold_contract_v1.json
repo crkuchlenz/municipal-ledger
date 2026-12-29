@@ -1,0 +1,500 @@
+{
+  "contract_name": "gold.transaction_public",
+  "contract_version": "1",
+  "contract_id": "gold_contract_v1",
+  "status": "draft",
+  "source_of_truth": "dbt/models/gold/_gold__models.yml (RC-03, contract enforced) and dbt/models/gold/transaction_public.sql",
+  "gold_column_count": 33,
+  "removed_columns": {
+    "payee_is_masked": "Deprecated duplicate of is_masked, removed by RC-03 before the first Parquet export. Never read by the API or the exporter."
+  },
+  "columns": [
+    {
+      "ordinal": 1,
+      "name": "transaction_id",
+      "postgres_type": "text",
+      "parquet_type": "string",
+      "db_nullable": true,
+      "dbt_not_null_test": true,
+      "in_api": true,
+      "in_parquet": true,
+      "description": "Stable public id of the transaction (md5 surrogate key)."
+    },
+    {
+      "ordinal": 2,
+      "name": "government_unit_id",
+      "postgres_type": "text",
+      "parquet_type": "string",
+      "db_nullable": true,
+      "dbt_not_null_test": true,
+      "in_api": true,
+      "in_parquet": true,
+      "description": "Government unit id, e.g. mn-ramsey-county."
+    },
+    {
+      "ordinal": 3,
+      "name": "government_unit_name",
+      "postgres_type": "text",
+      "parquet_type": "string",
+      "db_nullable": true,
+      "dbt_not_null_test": true,
+      "in_api": true,
+      "in_parquet": true,
+      "description": "Government unit name, e.g. Ramsey County."
+    },
+    {
+      "ordinal": 4,
+      "name": "government_unit_type",
+      "postgres_type": "text",
+      "parquet_type": "string",
+      "db_nullable": true,
+      "dbt_not_null_test": false,
+      "in_api": true,
+      "in_parquet": true,
+      "description": "Government unit type, e.g. county."
+    },
+    {
+      "ordinal": 5,
+      "name": "transaction_type",
+      "postgres_type": "text",
+      "parquet_type": "string",
+      "db_nullable": true,
+      "dbt_not_null_test": true,
+      "in_api": true,
+      "in_parquet": true,
+      "description": "payment, payroll, journal_entry, transfer, refund or other.",
+      "allowed_values": [
+        "payment",
+        "payroll",
+        "journal_entry",
+        "transfer",
+        "refund",
+        "other"
+      ]
+    },
+    {
+      "ordinal": 6,
+      "name": "payroll_component",
+      "postgres_type": "text",
+      "parquet_type": "string",
+      "db_nullable": true,
+      "dbt_not_null_test": false,
+      "in_api": true,
+      "in_parquet": true,
+      "description": "Payroll rows only: gross, deduction, benefit, garnishment, employer_contribution, net, other or unknown.",
+      "allowed_values": [
+        "gross",
+        "deduction",
+        "benefit",
+        "garnishment",
+        "employer_contribution",
+        "net",
+        "other",
+        "unknown",
+        null
+      ]
+    },
+    {
+      "ordinal": 7,
+      "name": "transaction_date",
+      "postgres_type": "date",
+      "parquet_type": "date32",
+      "db_nullable": true,
+      "dbt_not_null_test": false,
+      "in_api": true,
+      "in_parquet": true,
+      "description": "Transaction date. NULL when missing or unparseable (flagged in dq_flags)."
+    },
+    {
+      "ordinal": 8,
+      "name": "fiscal_year",
+      "postgres_type": "integer",
+      "parquet_type": "int32",
+      "db_nullable": true,
+      "dbt_not_null_test": false,
+      "in_api": true,
+      "in_parquet": true,
+      "description": "Fiscal year. Parquet partition key."
+    },
+    {
+      "ordinal": 9,
+      "name": "fiscal_period",
+      "postgres_type": "integer",
+      "parquet_type": "int32",
+      "db_nullable": true,
+      "dbt_not_null_test": false,
+      "in_api": false,
+      "in_parquet": true,
+      "description": "Fiscal period (month). Exported in Parquet; not returned by the JSON API."
+    },
+    {
+      "ordinal": 10,
+      "name": "payee_name",
+      "postgres_type": "text",
+      "parquet_type": "string",
+      "db_nullable": true,
+      "dbt_not_null_test": true,
+      "in_api": true,
+      "in_parquet": true,
+      "description": "Public payee name; 'Private individual' when masked; 'Payroll' or 'Employee' for aggregate placeholders."
+    },
+    {
+      "ordinal": 11,
+      "name": "payee_type",
+      "postgres_type": "text",
+      "parquet_type": "string",
+      "db_nullable": true,
+      "dbt_not_null_test": true,
+      "in_api": true,
+      "in_parquet": true,
+      "description": "organization, government, individual, unknown or aggregate.",
+      "allowed_values": [
+        "organization",
+        "government",
+        "individual",
+        "unknown",
+        "aggregate"
+      ]
+    },
+    {
+      "ordinal": 12,
+      "name": "is_masked",
+      "postgres_type": "boolean",
+      "parquet_type": "bool",
+      "db_nullable": true,
+      "dbt_not_null_test": true,
+      "in_api": true,
+      "in_parquet": true,
+      "description": "Canonical privacy flag."
+    },
+    {
+      "ordinal": 13,
+      "name": "payee_id",
+      "postgres_type": "text",
+      "parquet_type": "string",
+      "db_nullable": true,
+      "dbt_not_null_test": false,
+      "in_api": true,
+      "in_parquet": true,
+      "description": "Surrogate payee id. NULL on masked rows."
+    },
+    {
+      "ordinal": 14,
+      "name": "payee_alias_id",
+      "postgres_type": "text",
+      "parquet_type": "string",
+      "db_nullable": true,
+      "dbt_not_null_test": false,
+      "in_api": false,
+      "in_parquet": false,
+      "description": "Surrogate payee alias id. NULL on masked rows and named gross payroll rows. NOT exported: omitted from the JSON API and from Parquet."
+    },
+    {
+      "ordinal": 15,
+      "name": "payee_address",
+      "postgres_type": "text",
+      "parquet_type": "string",
+      "db_nullable": true,
+      "dbt_not_null_test": false,
+      "in_api": true,
+      "in_parquet": true,
+      "description": "Payee address. NULL when masked, on payroll gross rows and on Payroll/Employee placeholder rows."
+    },
+    {
+      "ordinal": 16,
+      "name": "amount",
+      "postgres_type": "numeric(14,2)",
+      "parquet_type": "decimal128(14,2)",
+      "db_nullable": true,
+      "dbt_not_null_test": false,
+      "in_api": true,
+      "in_parquet": true,
+      "description": "Signed amount, exact to cents. NULL when missing or unparseable."
+    },
+    {
+      "ordinal": 17,
+      "name": "currency",
+      "postgres_type": "text",
+      "parquet_type": "string",
+      "db_nullable": true,
+      "dbt_not_null_test": true,
+      "in_api": true,
+      "in_parquet": true,
+      "description": "ISO currency code, USD."
+    },
+    {
+      "ordinal": 18,
+      "name": "fund_code",
+      "postgres_type": "text",
+      "parquet_type": "string",
+      "db_nullable": true,
+      "dbt_not_null_test": false,
+      "in_api": true,
+      "in_parquet": true,
+      "description": "Source fund code."
+    },
+    {
+      "ordinal": 19,
+      "name": "fund_name",
+      "postgres_type": "text",
+      "parquet_type": "string",
+      "db_nullable": true,
+      "dbt_not_null_test": false,
+      "in_api": true,
+      "in_parquet": true,
+      "description": "Fund name."
+    },
+    {
+      "ordinal": 20,
+      "name": "department_code",
+      "postgres_type": "text",
+      "parquet_type": "string",
+      "db_nullable": true,
+      "dbt_not_null_test": false,
+      "in_api": true,
+      "in_parquet": true,
+      "description": "Source department code."
+    },
+    {
+      "ordinal": 21,
+      "name": "department_name",
+      "postgres_type": "text",
+      "parquet_type": "string",
+      "db_nullable": true,
+      "dbt_not_null_test": false,
+      "in_api": true,
+      "in_parquet": true,
+      "description": "Department name."
+    },
+    {
+      "ordinal": 22,
+      "name": "account_code",
+      "postgres_type": "text",
+      "parquet_type": "string",
+      "db_nullable": true,
+      "dbt_not_null_test": false,
+      "in_api": true,
+      "in_parquet": true,
+      "description": "Source account (object) code."
+    },
+    {
+      "ordinal": 23,
+      "name": "account_name",
+      "postgres_type": "text",
+      "parquet_type": "string",
+      "db_nullable": true,
+      "dbt_not_null_test": false,
+      "in_api": true,
+      "in_parquet": true,
+      "description": "Account name."
+    },
+    {
+      "ordinal": 24,
+      "name": "ucoa_code",
+      "postgres_type": "text",
+      "parquet_type": "string",
+      "db_nullable": true,
+      "dbt_not_null_test": false,
+      "in_api": true,
+      "in_parquet": true,
+      "description": "MN OSA UCOA mapping of the account."
+    },
+    {
+      "ordinal": 25,
+      "name": "check_number",
+      "postgres_type": "text",
+      "parquet_type": "string",
+      "db_nullable": true,
+      "dbt_not_null_test": false,
+      "in_api": true,
+      "in_parquet": true,
+      "description": "Check or payment number. Kept on masked rows."
+    },
+    {
+      "ordinal": 26,
+      "name": "payment_method",
+      "postgres_type": "text",
+      "parquet_type": "string",
+      "db_nullable": true,
+      "dbt_not_null_test": false,
+      "in_api": true,
+      "in_parquet": true,
+      "description": "Source payment method."
+    },
+    {
+      "ordinal": 27,
+      "name": "description",
+      "postgres_type": "text",
+      "parquet_type": "string",
+      "db_nullable": true,
+      "dbt_not_null_test": false,
+      "in_api": true,
+      "in_parquet": true,
+      "description": "Line description. NULL when masked, in a sensitive context, on Employee rows and on payroll gross rows."
+    },
+    {
+      "ordinal": 28,
+      "name": "is_sensitive_context",
+      "postgres_type": "boolean",
+      "parquet_type": "bool",
+      "db_nullable": true,
+      "dbt_not_null_test": true,
+      "in_api": true,
+      "in_parquet": true,
+      "description": "Sensitive context; description is always NULL."
+    },
+    {
+      "ordinal": 29,
+      "name": "invoice_number",
+      "postgres_type": "text",
+      "parquet_type": "string",
+      "db_nullable": true,
+      "dbt_not_null_test": false,
+      "in_api": true,
+      "in_parquet": true,
+      "description": "Invoice number. Kept on masked rows."
+    },
+    {
+      "ordinal": 30,
+      "name": "source_channel",
+      "postgres_type": "text",
+      "parquet_type": "string",
+      "db_nullable": true,
+      "dbt_not_null_test": false,
+      "in_api": true,
+      "in_parquet": true,
+      "description": "Source channel of the source document."
+    },
+    {
+      "ordinal": 31,
+      "name": "source_document_id",
+      "postgres_type": "text",
+      "parquet_type": "string",
+      "db_nullable": true,
+      "dbt_not_null_test": true,
+      "in_api": true,
+      "in_parquet": true,
+      "description": "Source document id; for Ramsey the Socrata dataset id 4htu-nawa."
+    },
+    {
+      "ordinal": 32,
+      "name": "source_url",
+      "postgres_type": "text",
+      "parquet_type": "string",
+      "db_nullable": true,
+      "dbt_not_null_test": false,
+      "in_api": true,
+      "in_parquet": true,
+      "description": "Public URL of the source document."
+    },
+    {
+      "ordinal": 33,
+      "name": "dq_flags",
+      "postgres_type": "text[]",
+      "parquet_type": "list<string>",
+      "db_nullable": true,
+      "dbt_not_null_test": false,
+      "in_api": true,
+      "in_parquet": true,
+      "description": "Data-quality flags. Empty array when none."
+    }
+  ],
+  "external_projection": {
+    "parquet": {
+      "column_count": 32,
+      "columns": [
+        "transaction_id",
+        "government_unit_id",
+        "government_unit_name",
+        "government_unit_type",
+        "transaction_type",
+        "payroll_component",
+        "transaction_date",
+        "fiscal_year",
+        "fiscal_period",
+        "payee_name",
+        "payee_type",
+        "is_masked",
+        "payee_id",
+        "payee_address",
+        "amount",
+        "currency",
+        "fund_code",
+        "fund_name",
+        "department_code",
+        "department_name",
+        "account_code",
+        "account_name",
+        "ucoa_code",
+        "check_number",
+        "payment_method",
+        "description",
+        "is_sensitive_context",
+        "invoice_number",
+        "source_channel",
+        "source_document_id",
+        "source_url",
+        "dq_flags"
+      ],
+      "omitted": [
+        "payee_alias_id"
+      ]
+    },
+    "api": {
+      "omitted": [
+        "payee_alias_id",
+        "fiscal_period"
+      ],
+      "note": "The JSON API nests government_unit_id/name/type under government_unit and returns amount as a decimal string."
+    }
+  },
+  "payee_alias_id_decision": {
+    "decision": "omit",
+    "applies_to": [
+      "JSON API",
+      "Parquet export"
+    ],
+    "reason": "payee_alias_id is a surrogate payee linkage key. The API has never returned it (no stable pseudonymous payee key leaves gold). RC-01 contract-check item 6 proposes excluding it from external exports unless a consumer needs it; no consumer (RC-07 Evidence dashboard reads aggregates) needs it. Omitting it from both keeps the API and Parquet consistent.",
+    "reversal": "Adding it later is a contract version bump and needs DQ review."
+  },
+  "masking_rules": {
+    "principle": "Masking hides payee identity fields only and never drops rows.",
+    "masked_row": {
+      "payee_name": "Private individual",
+      "nulled": [
+        "description",
+        "payee_address",
+        "payee_id",
+        "payee_alias_id"
+      ],
+      "kept": [
+        "check_number",
+        "invoice_number",
+        "transaction_date",
+        "amount",
+        "government_unit_*",
+        "fund_*",
+        "department_*",
+        "account_*"
+      ]
+    },
+    "gold": [
+      "Non-payroll: masked when payee_type is individual, unknown or NULL, classification is missing, payee is suppressed, source-redacted, or a person-like alias appears in a sensitive context.",
+      "Payroll: named gross rows show the employee name and keep payee_id; deduction, benefit, garnishment, employer_contribution, net, other, unknown and unnamed gross rows are masked.",
+      "Aggregate placeholders 'Payroll' and 'Employee' are unmasked with payee_type aggregate.",
+      "description is NULL when is_sensitive_context is true."
+    ],
+    "second_layer_api_and_parquet": [
+      "Masked when is_masked is true or NULL, or payee_name is NULL or 'Private individual'.",
+      "Non-payroll rows are masked unless payee_type is organization, government or aggregate (fail closed on unrecognized types).",
+      "Payroll rows whose payroll_component is not gross (NULL included) are masked unless payee_type is aggregate.",
+      "description is NULLed when is_sensitive_context is true.",
+      "Implemented once in api/app/masking.py and used by both api/app/main.py and api/export_parquet.py."
+    ]
+  },
+  "parquet": {
+    "partitioning": "fiscal_year=<YYYY>/part-00000.parquet; rows with NULL fiscal_year go to fiscal_year=__null__/",
+    "compression": "zstd",
+    "manifest": "manifest.json beside the partition directories"
+  }
+}

@@ -1,0 +1,78 @@
+term,match_mode,payee_type,note
+ALLIANCE,word,organization,nonprofit
+AMAZON,prefix,organization,card descriptor AMAZON MKTPL / RETA
+BEST BUY,prefix,organization,card descriptor
+BESTBUY,prefix,organization,card descriptor
+CEMETERY,word,organization,cemetery
+CHAPEL,word,organization,chapel
+COMMUNICATIONS,word,organization,telecom
+COSTCO,prefix,organization,card descriptor
+CUB FOODS,prefix,organization,grocery card descriptor
+DELTA AIR,prefix,organization,airline card descriptor
+DEPARTMENT OF,prefix,government,department of ...
+ENERGY,word,organization,utility (e.g. XCEL ENERGY)
+ENGINEERS,word,organization,professional firm
+EQUIPMENT,word,organization,vendor word
+FEDEX,prefix,organization,card descriptor
+FOODS,word,organization,grocery
+FUNERAL,word,organization,funeral home / chapel
+FURNITU,word,organization,truncated FURNITURE
+FURNITURE,word,organization,vendor word
+HEALTHCARE,word,organization,health vendor
+HILTON,prefix,organization,lodging
+HOME DEPOT,substring,organization,card descriptor THE HOME DEPOT 2801
+HOMEDEPOT,prefix,organization,card descriptor
+HOTEL,word,organization,lodging
+HYVEE,prefix,organization,grocery card descriptor
+IKEA,prefix,organization,card descriptor
+INDUSTRIES,word,organization,vendor word
+INSTITUTE,word,organization,nonprofit / institute
+LEASING,word,organization,leasing
+LOWES,prefix,organization,card descriptor
+LUTHERAN,word,organization,church / nonprofit
+LYFT,prefix,organization,card descriptor
+MANAGEMENT,word,organization,vendor word
+MARKETS,word,organization,grocery
+MATERIALS,word,organization,vendor word
+MEDICAL,word,organization,medical vendor
+MENARDS,prefix,organization,card descriptor
+METALS,word,organization,vendor word
+METRO TRANSIT,prefix,government,regional transit agency (e.g. METRO TRANSIT WEB SALES)
+MOTEL,word,organization,lodging
+OFFICE DEPOT,prefix,organization,card descriptor
+OUTLET,word,organization,retail
+PHARMACY,word,organization,pharmacy
+PLAYTHINGS,word,organization,vendor word
+PUBLICATIONS,word,organization,publisher
+RENTAL,word,organization,rental
+RESTORATION,word,organization,vendor word
+SAMS CLUB,prefix,organization,card descriptor
+SAMSCLUB,prefix,organization,card descriptor
+SECURITY,word,organization,vendor word
+SOCIETY,word,organization,nonprofit
+SOLUTIO,word,organization,truncated SOLUTIONS in card descriptors
+SOLUTIONS,word,organization,vendor word
+SOUTHWES,prefix,organization,Southwest airline card descriptor
+STAPLES,prefix,organization,card descriptor
+STORAGE,word,organization,vendor word
+SUITES,word,organization,lodging
+SYSTEMS,word,organization,vendor word
+TARGET,prefix,organization,card descriptor TARGET T0619 / TARGETCOM
+TECHNOLOGIES,word,organization,vendor word
+TECHNOLOGY,word,organization,vendor word
+TELECOM,word,organization,telecom
+UBER,prefix,organization,card descriptor
+UPS STORE,substring,organization,card descriptor
+USPS,prefix,government,US Postal Service
+UTILITIES,word,organization,utility
+WAL-MART,prefix,organization,card descriptor
+WALMART,prefix,organization,card descriptor
+WIRELESS,word,organization,telecom (e.g. VERIZON WIRELESS)
+WM SUPERCENTER,prefix,organization,Walmart card descriptor
+SALVATION ARMY,substring,organization,"nonprofit; matches SALVATION ARMY, THE SALVATION ARMY, SALVATION ARMY DAY CAMP"
+CATHOLIC CHARITIES,substring,organization,"nonprofit; substring because normalization glues commas (CATHOLIC CHARITIES,DIOCESE...)"
+LUTHERAN SOCIAL SERVICE,substring,organization,nonprofit
+GOODWILL/EASTER SEALS,substring,organization,nonprofit; slash kept by normalization
+UNITED WAY,substring,organization,nonprofit
+YMCA,word,organization,"nonprofit acronym; word match, not a surname"
+YWCA,word,organization,"nonprofit acronym; word match, not a surname"

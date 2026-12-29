@@ -15,6 +15,7 @@ vars:
 
 seeds:
   municipal_ledger:
+    +pre-hook: "set max_parallel_workers_per_gather = 0"
     government_unit_seed:
       +schema: silver
       +column_types:
@@ -25,11 +26,10 @@ seeds:
         access_channel: text
     dq:
       +schema: silver
-    proposed_for_dq:
-      +schema: silver
 
 models:
   municipal_ledger:
+    +pre-hook: "set max_parallel_workers_per_gather = 0"
     staging:
       +schema: silver
       +materialized: view
@@ -39,3 +39,10 @@ models:
     gold:
       +schema: gold
       +materialized: table
+
+# Platform Postgres container has a 64 MB /dev/shm; parallel queries can fail with
+# "could not resize shared memory segment". Run serially per query (session-level, no server change).
+
+# Remove the retired gold.payment_public view if it still exists (lead, Dec 14 2026). No CASCADE.
+on-run-end:
+  - "{{ drop_retired_payment_public() }}"

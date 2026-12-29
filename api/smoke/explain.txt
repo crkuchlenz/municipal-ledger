@@ -1,0 +1,152 @@
+===== first page, unfiltered
+Limit  (cost=159477.26..159502.93 rows=101 width=537) (actual time=947.110..955.295 rows=101 loops=1)
+  Buffers: shared hit=16141 read=97925
+  ->  Gather Merge  (cost=159477.26..628521.80 rows=1845362 width=537) (actual time=932.512..940.687 rows=101 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=16141 read=97925
+        ->  Result  (cost=158477.24..296879.39 rows=922681 width=537) (actual time=916.690..916.817 rows=69 loops=3)
+              Buffers: shared hit=16141 read=97925
+              ->  Sort  (cost=158477.24..160783.94 rows=922681 width=511) (actual time=916.635..916.639 rows=69 loops=3)
+                    Sort Key: ((transaction_date IS NULL)), transaction_date DESC, transaction_id DESC
+                    Sort Method: top-N heapsort  Memory: 110kB
+                    Buffers: shared hit=16141 read=97925
+                    Worker 0:  Sort Method: top-N heapsort  Memory: 113kB
+                    Worker 1:  Sort Method: top-N heapsort  Memory: 113kB
+                    ->  Parallel Seq Scan on transaction_public  (cost=0.00..123146.81 rows=922681 width=511) (actual time=10.752..286.799 rows=738078 loops=3)
+                          Buffers: shared hit=15995 read=97925
+Planning:
+  Buffers: shared hit=97 read=7
+Planning Time: 0.963 ms
+JIT:
+  Functions: 13
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 5.786 ms, Inlining 0.000 ms, Optimization 2.424 ms, Emission 44.419 ms, Total 52.630 ms
+Execution Time: 957.444 ms
+===== transaction_type=payroll
+Limit  (cost=135510.69..135536.36 rows=101 width=537) (actual time=415.306..423.690 rows=101 loops=1)
+  Buffers: shared hit=16237 read=97829 written=6
+  ->  Gather Merge  (cost=135510.69..271064.65 rows=533310 width=537) (actual time=398.584..406.959 rows=101 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=16237 read=97829 written=6
+        ->  Result  (cost=134510.66..174508.91 rows=266655 width=537) (actual time=382.704..382.997 rows=80 loops=3)
+              Buffers: shared hit=16237 read=97829 written=6
+              ->  Sort  (cost=134510.66..135177.30 rows=266655 width=511) (actual time=382.637..382.643 rows=80 loops=3)
+                    Sort Key: ((transaction_date IS NULL)), transaction_date DESC, transaction_id DESC
+                    Sort Method: top-N heapsort  Memory: 110kB
+                    Buffers: shared hit=16237 read=97829 written=6
+                    Worker 0:  Sort Method: top-N heapsort  Memory: 110kB
+                    Worker 1:  Sort Method: top-N heapsort  Memory: 113kB
+                    ->  Parallel Seq Scan on transaction_public  (cost=0.00..124300.16 rows=266655 width=511) (actual time=11.926..196.567 rows=212196 loops=3)
+                          Filter: (transaction_type = ANY ('{payroll}'::text[]))
+                          Rows Removed by Filter: 525883
+                          Buffers: shared hit=16091 read=97829 written=6
+Planning Time: 0.203 ms
+JIT:
+  Functions: 19
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 6.089 ms, Inlining 0.000 ms, Optimization 2.561 ms, Emission 49.931 ms, Total 58.581 ms
+Execution Time: 425.959 ms
+===== payee=county
+Limit  (cost=151880.37..151906.04 rows=101 width=537) (actual time=359.010..366.888 rows=101 loops=1)
+  Buffers: shared hit=16267 read=97799
+  ->  Gather Merge  (cost=151880.37..152585.45 rows=2774 width=537) (actual time=339.881..347.750 rows=101 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=16267 read=97799
+        ->  Result  (cost=150880.34..151088.39 rows=1387 width=537) (actual time=323.942..324.154 rows=64 loops=3)
+              Buffers: shared hit=16267 read=97799
+              ->  Sort  (cost=150880.34..150883.81 rows=1387 width=511) (actual time=323.880..323.885 rows=64 loops=3)
+                    Sort Key: ((transaction_date IS NULL)), transaction_date DESC, transaction_id DESC
+                    Sort Method: top-N heapsort  Memory: 88kB
+                    Buffers: shared hit=16267 read=97799
+                    Worker 0:  Sort Method: top-N heapsort  Memory: 125kB
+                    Worker 1:  Sort Method: top-N heapsort  Memory: 109kB
+                    ->  Parallel Seq Scan on transaction_public  (cost=0.00..150827.23 rows=1387 width=511) (actual time=61.720..320.671 rows=2613 loops=3)
+                          Filter: ((payee_name IS NOT NULL) AND (NOT COALESCE(is_masked, true)) AND (payee_name <> 'Private individual'::text) AND (payee_name ~~* '%county%'::text) AND ((COALESCE(lower(transaction_type), ''::text) = 'payroll'::text) OR (COALESCE(lower(payee_type), 'unknown'::text) <> ALL ('{individual,unknown}'::text[]))) AND ((COALESCE(lower(transaction_type), ''::text) <> 'payroll'::text) OR (COALESCE(lower(payroll_component), ''::text) = 'gross'::text) OR (COALESCE(lower(payee_type), ''::text) = 'aggregate'::text)))
+                          Rows Removed by Filter: 735465
+                          Buffers: shared hit=16121 read=97799
+Planning Time: 0.414 ms
+JIT:
+  Functions: 19
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 6.698 ms, Inlining 0.000 ms, Optimization 2.834 ms, Emission 56.963 ms, Total 66.494 ms
+Execution Time: 369.336 ms
+===== deep cursor page
+Limit  (cost=140119.81..140145.49 rows=101 width=537) (actual time=435.554..443.881 rows=101 loops=1)
+  Buffers: shared hit=16174 read=97794 written=1
+  ->  Gather Merge  (cost=140119.81..290928.85 rows=593328 width=537) (actual time=417.711..426.030 rows=101 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=16174 read=97794 written=1
+        ->  Result  (cost=139119.79..183619.39 rows=296664 width=537) (actual time=401.346..401.614 rows=74 loops=3)
+              Buffers: shared hit=16174 read=97794 written=1
+              ->  Sort  (cost=139119.79..139861.45 rows=296664 width=511) (actual time=401.282..401.287 rows=74 loops=3)
+                    Sort Key: ((transaction_date IS NULL)), transaction_date DESC, transaction_id DESC
+                    Sort Method: top-N heapsort  Memory: 110kB
+                    Buffers: shared hit=16174 read=97794 written=1
+                    Worker 0:  Sort Method: top-N heapsort  Memory: 113kB
+                    Worker 1:  Sort Method: top-N heapsort  Memory: 113kB
+                    ->  Parallel Seq Scan on transaction_public  (cost=0.00..127760.21 rows=296664 width=511) (actual time=12.216..194.272 rows=238078 loops=3)
+                          Filter: (((transaction_date IS NOT NULL) AND (ROW(transaction_date, transaction_id) < ROW('2020-04-17'::date, 'da93f24beaa7b33865c96142106ad491'::text))) OR (transaction_date IS NULL))
+                          Rows Removed by Filter: 500000
+                          Buffers: shared hit=16126 read=97794 written=1
+Planning Time: 0.210 ms
+JIT:
+  Functions: 19
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 6.635 ms, Inlining 0.000 ms, Optimization 2.980 ms, Emission 51.489 ms, Total 61.104 ms
+Execution Time: 446.376 ms
+===== fiscal_year=2024
+Limit  (cost=128867.38..128893.05 rows=101 width=537) (actual time=264.339..272.308 rows=101 loops=1)
+  Buffers: shared hit=16297 read=97775
+  ->  Gather Merge  (cost=128867.38..176225.23 rows=186320 width=537) (actual time=246.218..254.179 rows=101 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=16297 read=97775
+        ->  Result  (cost=127867.35..141841.35 rows=93160 width=537) (actual time=230.139..230.195 rows=81 loops=3)
+              Buffers: shared hit=16297 read=97775
+              ->  Sort  (cost=127867.35..128100.25 rows=93160 width=511) (actual time=230.089..230.094 rows=81 loops=3)
+                    Sort Key: ((transaction_date IS NULL)), transaction_date DESC, transaction_id DESC
+                    Sort Method: top-N heapsort  Memory: 111kB
+                    Buffers: shared hit=16297 read=97775
+                    Worker 0:  Sort Method: top-N heapsort  Memory: 111kB
+                    Worker 1:  Sort Method: top-N heapsort  Memory: 112kB
+                    ->  Parallel Seq Scan on transaction_public  (cost=0.00..124300.16 rows=93160 width=511) (actual time=28.993..163.381 rows=75132 loops=3)
+                          Filter: (fiscal_year = ANY ('{2024}'::smallint[]))
+                          Rows Removed by Filter: 662947
+                          Buffers: shared hit=16151 read=97775
+Planning Time: 0.201 ms
+JIT:
+  Functions: 19
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 6.256 ms, Inlining 0.000 ms, Optimization 2.665 ms, Emission 52.280 ms, Total 61.200 ms
+Execution Time: 274.602 ms
+===== amount range
+Limit  (cost=130220.93..130246.60 rows=101 width=537) (actual time=254.474..261.985 rows=101 loops=1)
+  Buffers: shared hit=16325 read=97741
+  ->  Gather Merge  (cost=130220.93..149612.94 rows=76294 width=537) (actual time=235.165..242.667 rows=101 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=16325 read=97741
+        ->  Result  (cost=129220.90..134942.95 rows=38147 width=537) (actual time=219.476..219.645 rows=79 loops=3)
+              Buffers: shared hit=16325 read=97741
+              ->  Sort  (cost=129220.90..129316.27 rows=38147 width=511) (actual time=219.419..219.424 rows=79 loops=3)
+                    Sort Key: ((transaction_date IS NULL)), transaction_date DESC, transaction_id DESC
+                    Sort Method: top-N heapsort  Memory: 93kB
+                    Buffers: shared hit=16325 read=97741
+                    Worker 0:  Sort Method: top-N heapsort  Memory: 111kB
+                    Worker 1:  Sort Method: top-N heapsort  Memory: 127kB
+                    ->  Parallel Seq Scan on transaction_public  (cost=0.00..127760.21 rows=38147 width=511) (actual time=12.969..189.810 rows=31536 loops=3)
+                          Filter: ((amount >= '10000'::numeric) AND (amount <= '50000'::numeric))
+                          Rows Removed by Filter: 706542
+                          Buffers: shared hit=16179 read=97741
+Planning:
+  Buffers: shared hit=9 read=1
+Planning Time: 0.297 ms
+JIT:
+  Functions: 19
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 6.474 ms, Inlining 0.000 ms, Optimization 2.872 ms, Emission 55.175 ms, Total 64.521 ms
+Execution Time: 264.449 ms

@@ -2,7 +2,7 @@
 title: "Privacy and Masking"
 date: 2026-12-28
 tags: [municipal-ledger, lineage, privacy, masking, governance]
-updated: 2026-12-14
+updated: 2026-12-28
 source: /workspace/municipal-ledger/dq/payee_privacy_rule.md; dq/mgdpa_privacy_checklist.md; dbt/CONTRACT_NOTES.md; dbt/models/gold/transaction_public.sql; dbt/reports/ramsey_round5_dq_rules.md
 ---
 
@@ -69,3 +69,28 @@ Also flagged for attorney review in DQ's files: showing employee names on gross 
 | gold | organization, government, placeholder names; named gross employees when present | never | `ml_api_ro` |
 
 DQ check: `assert_api_role_has_no_silver_access`.
+
+## RC-04 update (Dec 28, 2026, box-only staging)
+- **Published table.** `gold.transaction_public` is the only public table. `gold.payment_public` is retired and removed.
+  DQ tests are consolidated in `dbt/tests/dq/` against `gold.transaction_public` and `payroll_component`. The 27 legacy DQ
+  tests that referenced `gold.payment_public` are retired.
+- **Reconciliation.** `dbt/tests/reconcile_ramsey_bronze_silver_gold.sql` checks each fiscal year exactly (row count and signed
+  numeric sum, zero tolerance) from the selected bronze load to `silver.transaction` to `gold.transaction_public`.
+  Superseded and sample loads are excluded and listed by `dbt/analyses/audit_ramsey_excluded_bronze_loads.sql`.
+- **Freshness.** `dbt/models/staging/_bronze__sources.yml` measures freshness from the `ingested_at` of the latest complete
+  load: warn after 35 days, error after 45 days. It does not use the maximum transaction date. The source's last-updated
+  metadata is not stored in bronze yet (RC-02); `warn_bronze_behind_source_metadata` warns until it is.
+- **Named gross payroll.** `payee_alias_id` is NULL on named gross rows (lead confirmation relayed Dec 28, 2026).
+- **C2 linkage.** `assert_gold_payroll_check_number_linkage` stays a hard failure on any violation.
+- **Payee hash.** `pgcrypto` is deferred until the payee-hash decision lands (RC-03 alignment). Without a salt,
+  `silver.payee.payee_hash` is NULL.
+
+### Open masking decisions (held at current behaviour until Charles decides)
+| Question | Current behaviour |
+|---|---|
+| Law-enforcement payroll names (Minn. Stat. 13.43 subd. 5) | No special handling |
+| Employer-paid benefit rows (Minn. Stat. 13.43 subd. 2(a)) | `employer_contribution` stays masked |
+| Null `check_number` on masked payroll rows once a source names employees | Masked payroll rows keep `check_number` |
+
+Aggregate screening results: [Ramsey PII review](../dq/ramsey-pii-review.md). Legal readings need verification by a qualified attorney.
+

@@ -1,32 +1,98 @@
 openapi: 3.1.0
 info:
   title: Municipal Ledger Transactions API
-  version: 1.0.0-draft
+  version: 1.0.0
   summary: Read-only public access to Minnesota local government financial transactions.
   description: |
-    Draft v1 contract for the Municipal Ledger proof of concept (one read-only endpoint).
+    v1 contract for the Municipal Ledger public transactions API (Ramsey County proof of concept).
+    The service is read-only and runs locally on `127.0.0.1:8000`.
 
-    Data comes from the lakehouse gold layer, view `gold.payment_public`, whose column contract is
-    ML Analytics Engineering's dbt model (`dbt/models/gold/payment_public.sql`). The API connects as
-    the `ml_api_ro` role, which can only read gold.
+    ## Data source and contract
+    Data comes from the lakehouse gold layer, table `gold.transaction_public`, gold contract v1
+    (33 columns, `dbt/models/gold/_gold__models.yml`; machine-readable copy in `api/gold_contract_v1.json`).
+    The API reads only `gold.transaction_public`, as the `ml_api_ro` role, which can only SELECT that table.
+    Every transaction is included: payments, payroll, journal entries, transfers, refunds and other rows.
 
-    **Privacy.** Payees who are private individuals are masked by default, and so are payees whose
-    type is unknown or not yet classified. Gold does the masking; the API re-checks it as a second layer.
-    A row is masked when gold's `payee_is_masked` is true or null, when `payee_name` is the placeholder,
-    or when a payee type column exists and is `individual`, `unknown` or null.
+    The JSON API returns a projection of gold. `payee_alias_id` is never returned (no payee linkage key
+    leaves gold), and `fiscal_period` is not returned. The bulk Parquet export omits `payee_alias_id` too,
+    so the API and Parquet agree on payee identifiers.
+
+    ## Filtering
+    All filters are combined with AND; repeated values of the same filter are combined with OR.
+
+    | Filter | Meaning |
+    |---|---|
+    | `government_unit` | Unit id (e.g. `mn-ramsey-county`) or exact unit name, case-insensitive. Repeatable. |
+    | `date_from`, `date_to` | Inclusive bounds on `transaction_date` (YYYY-MM-DD). Undated rows never match a date bound. |
+    | `amount_min`, `amount_max` | Inclusive bounds on `amount`. Rows with a null amount never match. |
+    | `payee` | Case-insensitive substring of the public payee name. Masked rows never match. |
+    | `fund`, `department` | Exact code, or exact name (case-insensitive). |
+    | `fiscal_year` | Fiscal year. Repeatable. |
+    | `transaction_type` | `payment`, `payroll`, `journal_entry`, `transfer`, `refund`, `other`. Repeatable; any other value returns 422. |
+
+    Example: `/v1/transactions?government_unit=mn-ramsey-county&fiscal_year=2025&transaction_type=payment&amount_min=1000`
+
+    ## Pagination
+    Keyset (cursor) pagination. Rows are ordered by `transaction_date` descending, then `transaction_id`
+    (text) descending, with undated rows last. Ordering does not depend on amount.
+
+    1. Request the first page, e.g. `/v1/transactions?limit=100`.
+    2. If `pagination.has_more` is true, request the next page with `cursor=<pagination.next_cursor>`
+       and exactly the same filters.
+    3. Stop when `pagination.next_cursor` is null.
+
+    Cursors are opaque and tied to the filters that created them. Reusing a cursor with different filters
+    returns 400 `cursor_filter_mismatch`; a malformed cursor returns 400 `invalid_cursor`.
+
+    ## Amounts
+    `amount` is a decimal string with two decimals (never a floating-point number) and can be negative
+    (refunds, voids, deductions) or null. Null amounts are returned normally but excluded by any
+    `amount_min` or `amount_max` filter.
+
+    ## Privacy and masking
+    Gold does the masking; the API re-checks it as a second layer (`api/app/masking.py`).
+    A row is masked when gold's `is_masked` is true or null, or when `payee_name` is null or the
+    placeholder `Private individual`.
+
+    - Non-payroll rows are also masked unless `payee_type` is `organization`, `government` or `aggregate`
+      (so `individual`, `unknown`, null and unrecognized types are masked).
+    - Payroll rows: gross-pay rows show the employee name and amount when the source names the
+      employee. Deduction, benefit, garnishment, employer-contribution, net, other and unknown payroll
+      components are masked, and so are gross rows from sources that do not name the employee. Gold
+      decides this and records it in `is_masked`. The API does not apply the `payee_type` check to payroll rows.
+    - Placeholder payroll: payroll rows whose source payee is literally `Payroll` are not about a person.
+      Gold shows them unmasked with `payee_name` `Payroll` and `payee_type` `aggregate`.
+    - Second payroll check (defense in depth): the API also masks any payroll row whose
+      `payroll_component` is not `gross` (null included), unless `payee_type` is `aggregate`.
+      Gold's `is_masked` still wins the other way: `is_masked` true always masks.
+    - Sensitive context: `description` is always null when `is_sensitive_context` is true, even if the
+      payee is shown.
 
     For a masked row: `payee_name` is `Private individual`, `is_masked` is `true`, and `payee_id`,
-    `description`, `check_number`, `invoice_number` and `payee_address` are null. Date, amount,
-    government unit, fund, department and account stay visible. No stable pseudonymous payee key is
-    returned, so masked rows cannot be linked to the same person. The `payee` filter only matches rows
-    that are *not* masked, so it cannot be used to confirm or discover an individual's name.
+    `description` and `payee_address` are null. `check_number` and `invoice_number` are returned on
+    masked rows. Date, amount, government unit, fund, department and account stay visible. No payee id
+    or stable pseudonymous payee key is returned on masked rows, so they cannot be linked to the same
+    person. The `payee` filter only matches rows that are *not* masked, so it cannot be used to confirm
+    or discover a masked person's name.
 
-    **Pagination.** Keyset (cursor) pagination, ordered by `transaction_date` descending, then
-    `transaction_id` (text) descending, with undated rows last. Ordering does not depend on amount.
+    ## Bulk Parquet downloads
+    For full-dataset analysis, `api/export_parquet.py` writes the same masked data as Parquet, partitioned
+    by fiscal year: `data/exports/ramsey/fiscal_year=<YYYY>/part-00000.parquet`, plus
+    `data/exports/ramsey/manifest.json` (contract version, source, export time, load identifiers, row counts,
+    exact amount sums and SHA-256 checksums per file). Parquet keeps `amount` as `decimal(14,2)` and
+    `transaction_date` as a date, includes `fiscal_period`, and omits `payee_alias_id`. Exports run only after a
+    verified dbt build and privacy checks. `GET /v1/meta` reports whether a verified export exists and its
+    totals. The API itself does not serve files over HTTP.
 
-    **Null amounts.** `amount` can be null. Such rows are returned normally, but any `amount_min` or
-    `amount_max` filter excludes them. Pass the previous response's
-    `pagination.next_cursor` back as `cursor` together with the same filters.
+    ## Other endpoints
+    - `GET /healthz`: readiness check (200 when gold is readable and matches the contract, otherwise 503).
+    - `GET /v1/meta`: API and contract versions, gold status, served fields, enums and bulk export summary.
+    - `GET /docs` (Swagger UI), `GET /redoc` (ReDoc), `GET /openapi.json`: this specification.
+
+    ## Errors and availability
+    Errors use an object with an `error` key holding `code`, `message`, `request_id` and optional `details`.
+    Every response carries an `X-Request-Id` header. During a gold rebuild the API returns 503
+    `gold_rebuilding` with `Retry-After: 30`.
   contact:
     name: Municipal Ledger
     url: https://municipalledger.org
@@ -37,7 +103,9 @@ servers:
     description: Local development only (localhost). No public deployment exists.
 tags:
   - name: transactions
-    description: Public payment transactions.
+    description: Public transactions (payments, payroll, journal entries, transfers, refunds, other).
+  - name: service
+    description: Health and metadata about the API, the gold contract and bulk Parquet exports.
 paths:
   /v1/transactions:
     get:
@@ -105,6 +173,25 @@ paths:
             type: string
             minLength: 1
             maxLength: 200
+        - name: fiscal_year
+          in: query
+          description: Fiscal year (e.g. 2025). Repeatable (OR).
+          required: false
+          explode: true
+          schema:
+            type: array
+            items:
+              type: integer
+        - name: transaction_type
+          in: query
+          description: Transaction type. Repeatable (OR). Any other value returns 422.
+          required: false
+          explode: true
+          schema:
+            type: array
+            items:
+              type: string
+              enum: [payment, payroll, journal_entry, transfer, refund, other]
         - name: limit
           in: query
           description: Page size.
@@ -133,7 +220,10 @@ paths:
                       - transaction_id: 3f1c9a0e5b7d4c2a8e6f0b1d2c3a4e5f
                         government_unit: { id: mn-ramsey-county, name: Ramsey County, type: county }
                         transaction_date: "2026-03-14"
+                        fiscal_year: 2026
+                        transaction_type: payment
                         payee_name: Example Office Supply Co
+                        payee_type: organization
                         payee_id: 9b2d4e6f8a0c1e3f5a7b9c1d3e5f7a9b
                         is_masked: false
                         payee_address: null
@@ -154,10 +244,15 @@ paths:
                         source_document_id: doc-7
                         source_url: null
                         dq_flags: []
+                        payroll_component: null
+                        is_sensitive_context: false
                       - transaction_id: 7a9b1c3d5e7f9a1b3c5d7e9f1a3b5c7d
                         government_unit: { id: mn-ramsey-county, name: Ramsey County, type: county }
                         transaction_date: "2026-03-14"
+                        fiscal_year: 2026
+                        transaction_type: payment
                         payee_name: Private individual
+                        payee_type: individual
                         payee_id: null
                         is_masked: true
                         payee_address: null
@@ -170,14 +265,16 @@ paths:
                         ucoa_code: null
                         amount: "180.00"
                         currency: USD
-                        check_number: null
-                        invoice_number: null
+                        check_number: "100290"
+                        invoice_number: "INV-2"
                         payment_method: null
                         description: null
                         source_channel: portal
                         source_document_id: doc-7
                         source_url: null
                         dq_flags: []
+                        payroll_component: null
+                        is_sensitive_context: false
                     pagination:
                       limit: 100
                       next_cursor: eyJ2IjoyLCJkIjoiMjAyNi0wMy0xNCIsImlkIjoiN2E5YjFjM2QifQ
@@ -201,11 +298,109 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "503":
-          description: Database unavailable or not configured, or gold.payment_public is missing contract columns.
+          description: |
+            Service temporarily unavailable. The API retries once on temporary database errors
+            (connection failure, admin shutdown, serialization failure, or gold.transaction_public
+            missing while it is being swapped). If it still fails:
+            - `gold_rebuilding`: gold.transaction_public is missing or locked, typically during a rebuild.
+            - `database_unavailable`: the database is unreachable or not configured.
+            - `gold_contract_mismatch`: gold.transaction_public exists but lacks contract columns (not retried).
+            `gold_rebuilding` and `database_unavailable` responses carry a `Retry-After` header.
+            Every error body includes `request_id`, also returned as the `X-Request-Id` header.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying (present for gold_rebuilding and database_unavailable).
+              schema:
+                type: integer
+                examples: [30]
+            X-Request-Id:
+              description: Request id, also in error.request_id.
+              schema:
+                type: string
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+              examples:
+                gold_rebuilding:
+                  value:
+                    error:
+                      code: gold_rebuilding
+                      message: The transactions table is being rebuilt. Retry later.
+                      request_id: 51db2a3750ee44168250540ef67fea9d
+                database_unavailable:
+                  value:
+                    error:
+                      code: database_unavailable
+                      message: The database is unavailable. Retry later.
+                      request_id: 51db2a3750ee44168250540ef67fea9d
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [service]
+      summary: Health check
+      description: |
+        Returns 200 when `gold.transaction_public` is readable and has the contract columns, otherwise
+        503 with `Retry-After: 30`. Does not expose connection details.
+      responses:
+        "200":
+          description: The API can read gold.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+              examples:
+                ok:
+                  value: { status: ok, database: ok }
+        "503":
+          description: Gold is being rebuilt, the contract does not match, or the database is unavailable.
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+                examples: [30]
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+              examples:
+                rebuilding:
+                  value: { status: unavailable, database: gold_rebuilding }
+  /v1/meta:
+    get:
+      operationId: getMetadata
+      tags: [service]
+      summary: API and dataset metadata
+      description: |
+        API and gold contract versions, gold status, the fields returned by `GET /v1/transactions`, the fields never
+        returned (`payee_alias_id`, `fiscal_period`), enum values, pagination limits, links to the documentation, and a
+        summary of the latest verified bulk Parquet export.
+      responses:
+        "200":
+          description: Metadata.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Meta"
+              examples:
+                sample:
+                  value:
+                    api_version: 1.0.0
+                    contract_version: "1"
+                    source: gold.transaction_public
+                    gold_status: ok
+                    gold_contract_columns_missing: []
+                    never_returned: [payee_alias_id, fiscal_period]
+                    transaction_types: [payment, payroll, journal_entry, transfer, refund, other]
+                    payroll_components: [gross, deduction, benefit, garnishment, employer_contribution, net, other, unknown]
+                    pagination: { type: keyset, default_limit: 100, max_limit: 1000 }
+                    docs: { swagger_ui: /docs, redoc: /redoc, openapi: /openapi.json }
+                    bulk_export:
+                      format: parquet
+                      partitioning: fiscal_year=<YYYY>/part-00000.parquet
+                      manifest: manifest.json
+                      contract_version: "1"
+                      available: false
 components:
   schemas:
     TransactionList:
@@ -233,8 +428,8 @@ components:
     Transaction:
       type: object
       description: |
-        One public payment transaction from gold.payment_public, following the dbt contract
-        (`dbt/models/gold/payment_public.sql`, `dbt/CONTRACT_NOTES.md`). All ids are strings.
+        One public transaction from gold.transaction_public, following the dbt contract
+        (`dbt/models/gold/transaction_public.sql`, `dbt/CONTRACT_NOTES.md`). All ids are strings.
         `payee_alias_id` and any other payee linkage key are never returned.
       required:
         - transaction_id
@@ -242,6 +437,7 @@ components:
         - transaction_date
         - payee_name
         - payee_type
+        - transaction_type
         - is_masked
         - amount
         - currency
@@ -256,19 +452,26 @@ components:
           format: date
         fiscal_year:
           type: [integer, "null"]
+        transaction_type:
+          type: string
+          enum: [payment, payroll, journal_entry, transfer, refund, other]
+          description: |
+            Kind of transaction. If gold does not have the column yet, every row reports `payment`.
         payee_name:
           type: string
           description: Public payee name. `Private individual` when is_masked is true.
         payee_type:
           type: [string, "null"]
-          enum: [organization, government, individual, unknown, null]
-          description: Payee type as published by gold. Individual, unknown or null payee types are always masked.
+          enum: [organization, government, individual, aggregate, unknown, null]
+          description: |
+            Payee type as published by gold, passed through unchanged (for example `organization` on a
+            masked suppressed organization, or `unknown` on a masked payroll row).
         payee_id:
           type: [string, "null"]
           description: Canonical payee id for unmasked payees. Always null on masked rows (no linkage).
         is_masked:
           type: boolean
-          description: True when the payee is withheld (private individual, unknown or unclassified payee).
+          description: True when the payee is withheld (see the Privacy section).
         payee_address:
           type: [string, "null"]
           description: Payee address, if the source has one. Always null on masked rows.
@@ -301,15 +504,15 @@ components:
           examples: [USD]
         check_number:
           type: [string, "null"]
-          description: Null on masked rows.
+          description: Returned on masked rows too.
         invoice_number:
           type: [string, "null"]
-          description: Null on masked rows.
+          description: Returned on masked rows too.
         payment_method:
           type: [string, "null"]
         description:
           type: [string, "null"]
-          description: Null on masked rows.
+          description: Null on masked rows, and null when is_sensitive_context is true.
         source_channel:
           type: [string, "null"]
           description: portal, csv_export, pdf_warrant_list, mgdpa_response, other.
@@ -322,6 +525,13 @@ components:
           type: array
           items:
             type: string
+        payroll_component:
+          type: [string, "null"]
+          enum: [gross, deduction, benefit, garnishment, employer_contribution, net, other, unknown, null]
+          description: Payroll component for payroll rows; null for other rows or if gold lacks the column.
+        is_sensitive_context:
+          type: [boolean, "null"]
+          description: True when the row is in a sensitive context; description is then always null. Null if gold lacks the column.
     GovernmentUnit:
       type: object
       required: [id, name]
@@ -345,9 +555,12 @@ components:
             code:
               type: string
               description: Stable machine-readable code.
-              examples: [invalid_parameter, invalid_cursor, cursor_filter_mismatch, validation_error, database_unavailable, gold_contract_mismatch, internal_error]
+              examples: [invalid_parameter, invalid_cursor, cursor_filter_mismatch, validation_error, database_unavailable, gold_rebuilding, gold_contract_mismatch, internal_error]
             message:
               type: string
+            request_id:
+              type: string
+              description: Request id for matching server logs. Also returned as the X-Request-Id header.
             details:
               type: array
               items:
@@ -357,3 +570,93 @@ components:
                     type: [string, "null"]
                   issue:
                     type: string
+    Health:
+      type: object
+      required: [status, database]
+      properties:
+        status:
+          type: string
+          enum: [ok, unavailable]
+        database:
+          type: string
+          enum: [ok, not_configured, gold_rebuilding, gold_contract_mismatch, database_unavailable]
+    Meta:
+      type: object
+      required: [api_version, contract_version, source, gold_status, response_fields, bulk_export]
+      properties:
+        api_version:
+          type: string
+        contract_version:
+          type: string
+          description: Gold contract version.
+        source:
+          type: string
+          examples: [gold.transaction_public]
+        gold_status:
+          type: string
+          enum: [ok, not_configured, gold_rebuilding, gold_contract_mismatch, database_unavailable]
+        gold_contract_columns_missing:
+          type: [array, "null"]
+          items:
+            type: string
+          description: Contract v1 columns absent from gold, or null when gold could not be inspected.
+        response_fields:
+          type: array
+          items:
+            type: string
+        never_returned:
+          type: array
+          items:
+            type: string
+        transaction_types:
+          type: array
+          items:
+            type: string
+        payroll_components:
+          type: array
+          items:
+            type: string
+        pagination:
+          type: object
+          properties:
+            type:
+              type: string
+            default_limit:
+              type: integer
+            max_limit:
+              type: integer
+        docs:
+          type: object
+          properties:
+            swagger_ui:
+              type: string
+            redoc:
+              type: string
+            openapi:
+              type: string
+        bulk_export:
+          type: object
+          description: Summary of the latest verified Parquet export (from its manifest.json).
+          properties:
+            format:
+              type: string
+            partitioning:
+              type: string
+            manifest:
+              type: string
+            contract_version:
+              type: string
+            note:
+              type: string
+            available:
+              type: boolean
+            exported_at:
+              type: [string, "null"]
+            row_count:
+              type: [integer, "null"]
+            amount_sum:
+              type: [string, "null"]
+            fiscal_years:
+              type: array
+              items:
+                type: [integer, "null"]

@@ -19,7 +19,7 @@ with docs as (
     group by source_document_id, government_unit_id, source_system
 )
 
-select
+select  -- noqa: ST06
     source_document_id,
     government_unit_id,
     source_system,
@@ -30,8 +30,10 @@ select
         when source_system like '%mgdpa%' then 'mgdpa_response'
         else 'other'
     end as channel,
-    case when source_system = 'ramsey_socrata_expenditures'
-         then 'https://data.ramseycountymn.gov/d/' || source_document_id end as source_url,
+    case
+        when source_system = 'ramsey_socrata_expenditures'
+            then 'https://data.ramseycountymn.gov/d/' || source_document_id
+    end as source_url,
     first_ingested_at,
     last_ingested_at,
     cast(null as text) as sha256,   -- not captured yet (needs per-extract file hash from ingestion)

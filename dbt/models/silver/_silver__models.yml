@@ -52,7 +52,7 @@ models:
           - not_null
           - accepted_values:
               arguments:
-                values: ['organization', 'government', 'individual', 'unknown']
+                values: ['organization', 'government', 'individual', 'unknown', 'aggregate']
       - name: is_individual
         data_tests: [not_null]
       - name: is_suppressed
@@ -181,3 +181,11 @@ models:
         data_tests: [not_null]
       - name: payee_raw
         description: Raw payee string. Non-public when the payee is masked.
+      - name: payee_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['organization', 'government', 'individual', 'unknown', 'aggregate']
+      - name: is_sensitive_context
+        data_tests: [not_null]

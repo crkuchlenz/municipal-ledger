@@ -1,0 +1,79 @@
+[
+ {
+  "query": "first page, unfiltered (limit=100)",
+  "n": 60,
+  "p50_ms": 913.1,
+  "p95_ms": 942.1,
+  "max_ms": 954.0,
+  "statuses": {
+   "200": 60
+  },
+  "rows": 100
+ },
+ {
+  "query": "fiscal_year=2024 (limit=100)",
+  "n": 60,
+  "p50_ms": 272.8,
+  "p95_ms": 287.6,
+  "max_ms": 293.7,
+  "statuses": {
+   "200": 60
+  },
+  "rows": 100
+ },
+ {
+  "query": "transaction_type=payroll (limit=100)",
+  "n": 60,
+  "p50_ms": 420.9,
+  "p95_ms": 436.2,
+  "max_ms": 491.0,
+  "statuses": {
+   "200": 60
+  },
+  "rows": 100
+ },
+ {
+  "query": "payee=county (limit=100)",
+  "n": 60,
+  "p50_ms": 387.0,
+  "p95_ms": 430.4,
+  "max_ms": 471.2,
+  "statuses": {
+   "200": 60
+  },
+  "rows": 100
+ },
+ {
+  "query": "government_unit + date range (limit=100)",
+  "n": 60,
+  "p50_ms": 220.7,
+  "p95_ms": 249.3,
+  "max_ms": 258.7,
+  "statuses": {
+   "200": 60
+  },
+  "rows": 100
+ },
+ {
+  "query": "amount range 10000..50000 (limit=100)",
+  "n": 60,
+  "p50_ms": 274.7,
+  "p95_ms": 299.8,
+  "max_ms": 322.6,
+  "statuses": {
+   "200": 60
+  },
+  "rows": 100
+ },
+ {
+  "query": "deep cursor page, after row 1,500,000 (limit=100)",
+  "n": 60,
+  "p50_ms": 467.4,
+  "p95_ms": 533.1,
+  "max_ms": 608.4,
+  "statuses": {
+   "200": 60
+  },
+  "rows": 100
+ }
+]

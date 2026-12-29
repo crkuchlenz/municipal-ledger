@@ -51,3 +51,10 @@ end
 cast(null as text)
 {%- endif -%}
 {%- endmacro %}
+
+{#- bronze.ramsey_expenditures.is_complete_fy_load, or false when the column does not exist
+    (the scratch ml-ae-pg16 bronze sample predates it). Same result as the staging expression. -#}
+{% macro bronze_is_complete_fy_load(alias='') %}
+  {%- set src_cols = adapter.get_columns_in_relation(source('bronze', 'ramsey_expenditures')) | map(attribute='name') | map('lower') | list %}
+  {%- if 'is_complete_fy_load' in src_cols %}coalesce({{ alias }}is_complete_fy_load, false){%- else %}false{%- endif %}
+{% endmacro %}

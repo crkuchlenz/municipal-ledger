@@ -1,47 +1,117 @@
 """Integration tests against scratch Postgres.
 
 ML_API_DSN       -> ml_api_test: columns of dbt/models/gold/transaction_public.sql (the contract),
-                    plus the deprecated alias view gold.payment_public.
-ML_API_OLDNAME_DSN -> ml_api_oldname: only the deprecated alias name gold.payment_public exists.
-ML_API_ALIAS_DSN  -> ml_api_alias: same, minus is_masked (only the deprecated payee_is_masked alias).
+ML_API_ALIAS_DSN  -> ml_api_alias: same, minus is_masked (the API must refuse to serve).
 ML_API_NOTYPE_DSN -> ml_api_notype: same, minus transaction_type (gold as it is today).
 """
+
 import os
-DSN = os.environ.setdefault(
-    "ML_API_DSN", "postgresql://ml_api_ro:local-test-only@127.0.0.1:55433/ml_api_test")
-DSN_ALIAS = os.environ.get(
-    "ML_API_ALIAS_DSN", "postgresql://ml_api_ro:local-test-only@127.0.0.1:55433/ml_api_alias")
-DSN_OLDNAME = os.environ.get(
-    "ML_API_OLDNAME_DSN", "postgresql://ml_api_ro:local-test-only@127.0.0.1:55433/ml_api_oldname")
-DSN_NOTYPE = os.environ.get(
-    "ML_API_NOTYPE_DSN", "postgresql://ml_api_ro:local-test-only@127.0.0.1:55433/ml_api_notype")
 
-from contextlib import contextmanager
-
+import app.main as main
 import pytest
 from fastapi.testclient import TestClient
-import app.main as main
+
+DSN = os.environ.setdefault("ML_API_DSN", "postgresql://ml_api_ro:local-test-only@127.0.0.1:55433/ml_api_test")
+DSN_ALIAS = os.environ.get("ML_API_ALIAS_DSN", "postgresql://ml_api_ro:local-test-only@127.0.0.1:55433/ml_api_alias")
+DSN_NOTYPE = os.environ.get("ML_API_NOTYPE_DSN", "postgresql://ml_api_ro:local-test-only@127.0.0.1:55433/ml_api_notype")
 
 MASK = "Private individual"
-ALL = ["t02", "t01", "t03", "t05", "t04", "t12", "t06", "t13", "t14", "t15",
-       "t17", "t16", "t18", "t19", "t20", "t21", "t23", "t22", "t08", "t07", "t11", "t10", "t09"]
-RAMSEY = ["t02", "t01", "t03", "t05", "t04", "t12", "t06", "t13", "t14", "t15",
-          "t17", "t16", "t18", "t19", "t20", "t21", "t23", "t22", "t11"]
-PAYMENTS = ["t02", "t01", "t03", "t05", "t04", "t12", "t06", "t13", "t14", "t15",
-            "t08", "t07", "t11", "t10", "t09"]
+ALL = [
+    "t02",
+    "t01",
+    "t03",
+    "t05",
+    "t04",
+    "t12",
+    "t06",
+    "t13",
+    "t14",
+    "t15",
+    "t17",
+    "t16",
+    "t18",
+    "t19",
+    "t20",
+    "t21",
+    "t23",
+    "t22",
+    "t28",
+    "t27",
+    "t26",
+    "t25",
+    "t24",
+    "t08",
+    "t07",
+    "t11",
+    "t10",
+    "t09",
+]
+RAMSEY = [
+    "t02",
+    "t01",
+    "t03",
+    "t05",
+    "t04",
+    "t12",
+    "t06",
+    "t13",
+    "t14",
+    "t15",
+    "t17",
+    "t16",
+    "t18",
+    "t19",
+    "t20",
+    "t21",
+    "t23",
+    "t22",
+    "t28",
+    "t27",
+    "t26",
+    "t25",
+    "t24",
+    "t11",
+]
+PAYMENTS = ["t02", "t01", "t03", "t05", "t04", "t12", "t06", "t13", "t14", "t15", "t08", "t07", "t11", "t10", "t09"]
 # t02 gold-masked individual; t12 gold-masked suppressed organization;
 # t03 individual type gold failed to mask; t08 unknown type; t15 null type.
 # Payroll (gold is_masked is the source of truth): t16, t22 gross with employee named, gold
 # unmasked -> visible; t17 deduction and t23 gross from a source without employee names, gold
 # masked -> masked.
-MASKED = {"t02", "t03", "t08", "t12", "t15", "t17", "t23"}
+# Second payroll check: t26 deduction that gold wrongly left unmasked, t27 payroll with NULL
+# component -> masked by the API. t28 aggregate but gold is_masked true -> masked.
+# t24, t25 aggregate (payee 'Payroll') -> unmasked.
+MASKED = {"t02", "t03", "t08", "t12", "t15", "t17", "t23", "t26", "t27", "t28"}
 ALLOWED_FIELDS = {
-    "transaction_id", "government_unit", "transaction_date", "fiscal_year", "transaction_type",
-    "payee_name", "payee_type", "payee_id", "is_masked", "payee_address",
-    "fund_code", "fund_name", "department_code", "department_name",
-    "account_code", "account_name", "ucoa_code", "amount", "currency",
-    "check_number", "invoice_number", "payment_method", "description",
-    "source_channel", "source_document_id", "source_url", "dq_flags", "payroll_component",
+    "transaction_id",
+    "government_unit",
+    "transaction_date",
+    "fiscal_year",
+    "transaction_type",
+    "payee_name",
+    "payee_type",
+    "payee_id",
+    "is_masked",
+    "payee_address",
+    "fund_code",
+    "fund_name",
+    "department_code",
+    "department_name",
+    "account_code",
+    "account_name",
+    "ucoa_code",
+    "amount",
+    "currency",
+    "check_number",
+    "invoice_number",
+    "payment_method",
+    "description",
+    "source_channel",
+    "source_document_id",
+    "source_url",
+    "dq_flags",
+    "payroll_component",
+    "is_sensitive_context",
 }
 
 
@@ -101,10 +171,26 @@ def test_keyset_walk_text_ids_ties_and_null_dates(c):
 
 def test_filters(c):
     assert ids(c.get("/v1/transactions", params={"government_unit": "ramsey county"})) == RAMSEY
-    assert ids(c.get("/v1/transactions", params={"government_unit": "mn-sample-county"})) == ["t08", "t07", "t10", "t09"]
-    assert ids(c.get("/v1/transactions", params=[("government_unit", "mn-ramsey-county"),
-                                                 ("government_unit", "Sample County")])) == ALL
-    assert ids(c.get("/v1/transactions", params={"date_from": "2026-03-12", "date_to": "2026-03-13"})) == ["t03", "t05", "t04"]
+    assert ids(c.get("/v1/transactions", params={"government_unit": "mn-sample-county"})) == [
+        "t08",
+        "t07",
+        "t10",
+        "t09",
+    ]
+    assert (
+        ids(
+            c.get(
+                "/v1/transactions",
+                params=[("government_unit", "mn-ramsey-county"), ("government_unit", "Sample County")],
+            )
+        )
+        == ALL
+    )
+    assert ids(c.get("/v1/transactions", params={"date_from": "2026-03-12", "date_to": "2026-03-13"})) == [
+        "t03",
+        "t05",
+        "t04",
+    ]
     assert ids(c.get("/v1/transactions", params={"fund": "road and bridge"})) == ["t04", "t21", "t10"]
     assert ids(c.get("/v1/transactions", params={"fund": "10"})) == ["t04", "t21", "t10"]
     assert ids(c.get("/v1/transactions", params={"department": "Public Works"})) == ["t04", "t21"]
@@ -118,7 +204,13 @@ def test_null_amount_returned_without_amount_filter(c):
 
 
 def test_amount_filters_exclude_null_amounts(c):
-    assert ids(c.get("/v1/transactions", params={"amount_min": "3000", "amount_max": "200000"})) == ["t05", "t04", "t16", "t07"]
+    assert ids(c.get("/v1/transactions", params={"amount_min": "3000", "amount_max": "200000"})) == [
+        "t05",
+        "t04",
+        "t16",
+        "t24",
+        "t07",
+    ]
     got = ids(c.get("/v1/transactions", params={"amount_min": "-1000000"}))
     assert "t14" not in got and len(got) == len(ALL) - 1
     got = ids(c.get("/v1/transactions", params={"amount_max": "1000000"}))
@@ -165,8 +257,8 @@ def test_suppressed_organization_stays_masked(c):
     assert x["payee_name"] == MASK and x["is_masked"] is True
 
 
-def test_deprecated_alias_is_not_read(c):
-    # t13: is_masked false, payee_is_masked (alias) true, organization -> follows is_masked
+def test_is_masked_is_canonical(c):
+    # t13: organization with is_masked false -> shown (is_masked is the canonical privacy flag)
     x = rows(c)["t13"]
     assert x["is_masked"] is False and x["payee_name"] == "Richard Alias Only"
 
@@ -205,9 +297,26 @@ def test_no_linkage_key_or_raw_name_on_masked_rows(c):
         assert "payee_alias_id" not in x
         assert not any("public_id" in k or "hash" in k or "alias" in k for k in x), x.keys()
         blob = str(x)
-        for raw in ("Jane", "John", "Doe", "Casey", "Nulltype", "p-jane", "p-john", "p-casey",
-                    "p-supp", "p-leak", "a-jane", "a-john", "a-casey", "a-supp", "a-leak",
-                    "Blair", "p-blair", "a-blair"):
+        for raw in (
+            "Jane",
+            "John",
+            "Doe",
+            "Casey",
+            "Nulltype",
+            "p-jane",
+            "p-john",
+            "p-casey",
+            "p-supp",
+            "p-leak",
+            "a-jane",
+            "a-john",
+            "a-casey",
+            "a-supp",
+            "a-leak",
+            "Blair",
+            "p-blair",
+            "a-blair",
+        ):
             assert raw not in blob, (tid, raw)
     assert {rs[t]["payee_name"] for t in MASKED} == {MASK}
 
@@ -225,8 +334,7 @@ def test_payee_filter_matches_unmasked(c):
 
 
 def test_payee_filter_never_matches_masked(c):
-    for probe in ["Jane", "Sample", "John", "Doe", "Casey", "Nulltype", "Private",
-                  "individual", "private individual"]:
+    for probe in ["Jane", "Sample", "John", "Doe", "Casey", "Nulltype", "Private", "individual", "private individual"]:
         got = set(ids(c.get("/v1/transactions", params={"payee": probe})))
         assert not got & MASKED, (probe, got)
 
@@ -266,21 +374,28 @@ def test_validation_errors(c):
 
 def test_spec_served_and_valid(c):
     from openapi_spec_validator import validate
+
     spec = c.get("/openapi.json").json()
     validate(spec)
-    assert list(spec["paths"]) == ["/v1/transactions"]
+    assert list(spec["paths"]) == ["/v1/transactions", "/healthz", "/v1/meta"]
 
 
 def test_response_matches_spec_schema(c):
-    import jsonschema, yaml
     from pathlib import Path
+
+    import jsonschema
+    import yaml
+
     spec = yaml.safe_load((Path(__file__).parent.parent / "openapi.yaml").read_text())
     schema = {"$ref": "#/components/schemas/TransactionList", "components": spec["components"]}
     errs = list(jsonschema.Draft202012Validator(schema).iter_errors(c.get("/v1/transactions").json()))
     assert not errs, [e.message for e in errs]
     err_schema = {"$ref": "#/components/schemas/Error", "components": spec["components"]}
-    errs = list(jsonschema.Draft202012Validator(err_schema).iter_errors(
-        c.get("/v1/transactions", params={"cursor": "bad"}).json()))
+    errs = list(
+        jsonschema.Draft202012Validator(err_schema).iter_errors(
+            c.get("/v1/transactions", params={"cursor": "bad"}).json()
+        )
+    )
     assert not errs
 
 
@@ -303,8 +418,7 @@ def test_masked_rows_have_no_ids_or_linkage_keys(c):
         assert x["payee_id"] is None
         blob = str(x)
         assert "pub-" not in blob and "payee_public_id" not in blob
-        for leaked in ("a-leak", "a-jane", "a-john", "a-casey", "a-supp", "a-alex", "a-blair",
-                       "p-alex", "p-blair"):
+        for leaked in ("a-leak", "a-jane", "a-john", "a-casey", "a-supp", "a-alex", "a-blair", "p-alex", "p-blair"):
             assert leaked not in blob, (tid, leaked)
     for x in rs.values():
         assert set(x) == ALLOWED_FIELDS
@@ -323,13 +437,27 @@ def test_transaction_type_field(c):
 
 
 def test_transaction_type_filter_repeatable(c):
-    assert ids(c.get("/v1/transactions", params={"transaction_type": "payroll"})) == ["t17", "t16", "t23", "t22"]
+    assert ids(c.get("/v1/transactions", params={"transaction_type": "payroll"})) == [
+        "t17",
+        "t16",
+        "t23",
+        "t22",
+        "t28",
+        "t27",
+        "t26",
+        "t25",
+        "t24",
+    ]
     assert ids(c.get("/v1/transactions", params={"transaction_type": "payment"})) == PAYMENTS
-    assert ids(c.get("/v1/transactions", params=[("transaction_type", "journal_entry"),
-                                                 ("transaction_type", "refund")])) == ["t18", "t20"]
-    assert ids(c.get("/v1/transactions", params=[("transaction_type", "transfer"),
-                                                 ("transaction_type", "other"),
-                                                 ("transaction_type", "payroll")])) == ["t17", "t16", "t19", "t21", "t23", "t22"]
+    assert ids(
+        c.get("/v1/transactions", params=[("transaction_type", "journal_entry"), ("transaction_type", "refund")])
+    ) == ["t18", "t20"]
+    assert ids(
+        c.get(
+            "/v1/transactions",
+            params=[("transaction_type", "transfer"), ("transaction_type", "other"), ("transaction_type", "payroll")],
+        )
+    ) == ["t17", "t16", "t19", "t21", "t23", "t22", "t28", "t27", "t26", "t25", "t24"]
 
 
 def test_transaction_type_invalid_is_422(c):
@@ -342,7 +470,7 @@ def test_transaction_type_invalid_is_422(c):
 
 def test_transaction_type_filter_combines_with_payee_filter(c):
     # unmasked payroll gross rows are searchable by employee name; masked payroll rows are not
-    assert ids(c.get("/v1/transactions", params={"payee": "payroll"})) == ["t16"]
+    assert ids(c.get("/v1/transactions", params={"payee": "payroll"})) == ["t16", "t25", "t24"]
     assert ids(c.get("/v1/transactions", params={"payee": "Alex"})) == ["t16"]
     assert ids(c.get("/v1/transactions", params={"payee": "Blair"})) == []
 
@@ -387,16 +515,6 @@ def test_live_policy_masked_rows_return_check_and_invoice(c):
     assert rs["t17"]["check_number"] == "PR-2" and rs["t17"]["invoice_number"] == "INV-17"
 
 
-# ------------------------------------------------------------ deprecated gold name still works
-def test_deprecated_payment_public_name_still_works():
-    with make_client(DSN_OLDNAME) as client:
-        assert ids(client.get("/v1/transactions")) == ALL
-        assert main.GOLD_RELATION == "gold.payment_public"
-    with make_client(DSN) as client:
-        assert ids(client.get("/v1/transactions")) == ALL
-        assert main.GOLD_RELATION == "gold.transaction_public"
-
-
 # ------------------------------------------------------------ gold without transaction_type (today)
 def test_gold_without_transaction_type_defaults_to_payment():
     with make_client(DSN_NOTYPE) as client:
@@ -415,3 +533,61 @@ def test_payroll_component_returned(c):
     assert rs["t16"]["payroll_component"] == "gross" and rs["t22"]["payroll_component"] == "gross"
     assert rs["t17"]["payroll_component"] == "deduction"
     assert rs["t01"]["payroll_component"] is None
+
+
+# ------------------------------------------------------------ only gold.transaction_public
+def test_reads_only_transaction_public(c):
+    assert main.GOLD_RELATION == "gold.transaction_public"
+    assert not hasattr(main, "GOLD_TABLES")
+    assert ids(c.get("/v1/transactions")) == ALL
+
+
+# ------------------------------------------------------------ second payroll check
+def test_aggregate_payroll_rows_stay_unmasked(c):
+    rs = rows(c)
+    for tid in ("t24", "t25"):  # t24 component null, t25 benefit: exception still applies
+        x = rs[tid]
+        assert x["is_masked"] is False and x["payee_name"] == "Payroll", tid
+        assert x["payee_type"] == "aggregate"
+    assert ids(c.get("/v1/transactions", params={"payee": "Payroll"})) == ["t16", "t25", "t24"] or set(
+        ids(c.get("/v1/transactions", params={"payee": "Payroll"}))
+    ) >= {"t24", "t25"}
+
+
+def test_deduction_gold_left_unmasked_is_masked_by_api(c):
+    x = rows(c)["t26"]
+    assert x["payroll_component"] == "deduction"
+    assert x["is_masked"] is True and x["payee_name"] == MASK
+    for f in ("description", "payee_address", "payee_id"):
+        assert x[f] is None, f
+    blob = str(x)
+    for leaked in ("Erin", "p-erin", "a-erin", "26 Pay St", "pub-t26"):
+        assert leaked not in blob, leaked
+    assert ids(c.get("/v1/transactions", params={"payee": "Erin"})) == []
+
+
+def test_null_component_payroll_row_is_masked(c):
+    x = rows(c)["t27"]
+    assert x["payroll_component"] is None and x["transaction_type"] == "payroll"
+    assert x["is_masked"] is True and x["payee_name"] == MASK
+    assert x["payee_id"] is None and "Finn" not in str(x)
+
+
+def test_gold_is_masked_wins_over_aggregate_exception(c):
+    x = rows(c)["t28"]
+    assert x["payee_type"] == "aggregate"
+    assert x["is_masked"] is True and x["payee_name"] == MASK
+
+
+def test_second_payroll_check_is_a_named_policy():
+    assert main.PAYROLL_MASK_NON_GROSS_COMPONENT is True
+
+
+# ------------------------------------------------------------ sensitive context (round 3)
+def test_sensitive_context_nulls_description_even_when_unmasked(c):
+    rs = rows(c)
+    assert rs["t06"]["is_masked"] is False and rs["t06"]["is_sensitive_context"] is True
+    assert rs["t06"]["description"] is None  # gold left 'Refund'; API nulls it
+    assert rs["t06"]["payee_name"] == "Example Office Supply Co"
+    assert rs["t04"]["is_sensitive_context"] is True and rs["t04"]["description"] is None
+    assert rs["t01"]["is_sensitive_context"] is False and rs["t01"]["description"] == "Toner cartridges"

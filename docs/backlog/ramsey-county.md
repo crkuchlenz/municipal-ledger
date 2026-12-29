@@ -22,7 +22,7 @@ Paths below are from the repository root. Paths marked "(new)" are proposed deli
 | RC-04 | [Data quality and PII screening](#rc-04-data-quality-and-pii-screening) | ML Data Quality & Governance | todo |
 | RC-05 | [Local platform, CI, backups and secrets](#rc-05-local-platform-ci-backups-and-secrets) | ML Platform & DevOps | in-progress |
 | RC-06 | [Gold contract and Parquet export](#rc-06-gold-contract-and-parquet-export) | ML API | todo |
-| RC-07 | [Evidence.dev dashboard](#rc-07-evidencedev-dashboard) | ML Analytics Engineering | todo |
+| RC-07 | [Evidence.dev dashboard](#rc-07-evidencedev-dashboard) | ML Analytics Engineering | parked |
 
 ## Guardrails
 

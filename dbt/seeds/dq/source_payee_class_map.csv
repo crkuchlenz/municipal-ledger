@@ -1,0 +1,12 @@
+source_system,source_class,payee_type,note
+ramsey_socrata_expenditures,Government,government,adopt only when name is not source-redacted and not person-like (sample has 'Client Discretionary Goods/Svc (redacted' tagged Government)
+ramsey_socrata_expenditures,Non-Profit,organization,adopt only when name is not source-redacted and not person-like (sample has redacted labels tagged Non-Profit)
+ramsey_socrata_expenditures,Small Business Enterprise,organization,adopt only when not person-like
+ramsey_socrata_expenditures,Small Minority Owned Business Enterprise,organization,adopt only when not person-like
+ramsey_socrata_expenditures,Small Woman Owned Business Enterprise,organization,adopt only when not person-like
+ramsey_socrata_expenditures,Emerging Small Business Enterprise,organization,adopt only when not person-like
+ramsey_socrata_expenditures,Emerging Small Woman Owned Business Enterprise,organization,adopt only when not person-like
+ramsey_socrata_expenditures,Emerging Small Minority Woman Owned Business Enterprise,organization,"adopt only when not person-like (sample has 'LEE,JOUAPAG' in this class)"
+ramsey_socrata_expenditures,Veteran Business Enterprise,organization,adopt only when not person-like
+ramsey_socrata_expenditures,Other,unknown,not adopted: mixed class; stays masked unless another rule decides
+ramsey_socrata_expenditures,N/A,unknown,not adopted: Payroll / Journal Entry placeholders

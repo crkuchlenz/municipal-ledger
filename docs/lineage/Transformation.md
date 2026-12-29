@@ -2,8 +2,8 @@
 title: "Transformation"
 date: 2026-12-28
 tags: [municipal-ledger, lineage, dbt, silver, gold]
-updated: 2026-12-14
-source: /workspace/municipal-ledger/dbt/{models,macros,CONTRACT_NOTES.md,README.md,reports}; dq/
+updated: 2026-12-28
+source: dbt/{models,macros,CONTRACT_NOTES.md,README.md,reports}; dq/
 ---
 
 # Transformation: bronze to silver to gold (dbt)
@@ -123,7 +123,7 @@ The API contract (`dbt/CONTRACT_NOTES.md`). Every `silver.transaction` row appea
 | `transaction_date`, `fiscal_year`, `fiscal_period` | date, integer, integer |
 | `payee_name` | `Private individual` when masked; `Payroll` / `Employee` for placeholders |
 | `payee_type` | organization, government, individual, unknown, aggregate |
-| `is_masked` | boolean; `payee_is_masked` is a deprecated alias |
+| `is_masked` | boolean; canonical privacy flag (`payee_is_masked`, the deprecated alias, was removed in RC-03) |
 | `payee_id`, `payee_alias_id` | NULL on masked rows |
 | `payee_address` | NULL when masked, and on gross payroll and placeholder rows |
 | `amount`, `currency` | numeric(14,2); `USD` |
@@ -134,6 +134,12 @@ The API contract (`dbt/CONTRACT_NOTES.md`). Every `silver.transaction` row appea
 | `is_sensitive_context` | boolean |
 | `source_channel`, `source_document_id`, `source_url` | provenance |
 | `dq_flags` | from silver |
+
+### Gold contract v1 (RC-03, Dec 28, 2026)
+- `gold.transaction_public` has **33 columns**, in the order of the table above without `payee_is_masked`.
+- `models/gold/_gold__models.yml` enforces the dbt contract (`contract: enforced: true`) and documents and types every column: text ids, `numeric(14,2)` signed amount, `date`, integer fiscal fields, booleans, `text[]` `dq_flags`.
+- dbt's contract check compares type families only, so `assert_gold_transaction_public_contract_types` (error) checks the exact physical type and position of every column.
+- `transaction_public.sql` sets `grants={'select': ['ml_grp_api_ro']}`. `gold_table` applies it to the new table after each swap, because RC-05 removed the schema-wide default SELECT on gold for the API role. `ml_api_ro` can read `gold.transaction_public` only.
 
 `gold.payment_public` was removed on Dec 14, 2026 (lead decision); an on-run-end hook drops it without CASCADE if it reappears. The API never returns `payee_alias_id` or any hash.
 
@@ -152,7 +158,9 @@ Latest platform build: 129 pass, 1 warn, 0 errors (`dbt/reports/gold_indexes_and
 | Vendored DQ (`tests/dq/`) | masked label, non-org masked, no identifier on masked rows, placeholder ids constant, employee placeholder unmasked and description NULL, employer_contribution masked, payroll literal unmasked, payroll non-gross masked, named gross keeps payee_id, gross address/description NULL, payroll check-number linkage, five sensitive-context tests |
 | Indexes | `assert_gold_transaction_public_indexes_present` (error) |
 
-DQ also keeps its own bronze-to-silver reconciliation, provenance and amount/date sanity tests in `dq/tests/`.
+RC-03 adds `assert_gold_transaction_public_contract_types` (error): exact type and position of all 33 gold columns.
+
+DQ tests now live in `dbt/tests/dq/` (RC-04), including `assert_sanity_schema_drift`, plus `dbt/tests/reconcile_ramsey_bronze_silver_gold.sql` (exact per-FY reconciliation from the selected bronze load to silver and gold). DQ's older tests in `dq/tests/` are not built.
 
 ## Indexes
 Built on the `__dbt_tmp` table before the swap, with stable names:
@@ -175,7 +183,8 @@ Heap 886 MB; indexes 731 MB. The API's measured p95 latencies after indexes were
 3. Build all API indexes on tmp under names ending `__new`.
 4. `lock_timeout = 5s`; lock the live table, up to 3 tries. If all fail, the build errors with "gold swap failed" and the old table stays.
 5. Rename the live table's indexes to `__old`, rename the live table to `__dbt_backup`, rename tmp into place, rename `__new` indexes to their stable names.
-6. COMMIT, then drop the backup.
+6. Apply the model's grants (`ml_grp_api_ro` SELECT) to the new table, still inside the transaction.
+7. COMMIT, then drop the backup.
 
 Readers therefore see either the old table with its indexes or the new table with its indexes. A reader loop on the test DB saw 0 of 230 checks with a missing index. Background: dbt's default swap used to drop `gold.payment_public` with the backup and could make API queries wait past their 15 s statement timeout (57014); the API now retries 57014 once and returns 503 `gold_rebuilding` with `Retry-After`. A stable-view swap over versioned tables was proposed but not built.
 

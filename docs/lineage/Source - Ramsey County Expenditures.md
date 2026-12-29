@@ -2,8 +2,8 @@
 title: "Source - Ramsey County Expenditures"
 date: 2026-12-28
 tags: [municipal-ledger, lineage, source, ramsey]
-updated: 2026-12-14
-source: /workspace/municipal-ledger/ingestion/README.md; ingestion/research/ramsey_backfill_reconcile.md; dbt/reports/ramsey_full_backfill_round4.md
+updated: 2026-12-28
+source: ingestion/README.md; ingestion/research/ramsey_backfill_reconcile.md; dbt/reports/ramsey_full_backfill_round4.md
 ---
 
 # Source: Ramsey County Expenditures
@@ -80,6 +80,11 @@ FY2026 is the current fiscal year and still accumulating.
 ## Access and robots.txt
 - The site's robots.txt has `Crawl-delay: 1` and a literal `Disallow: /` for `User-agent: *` (looks like a Socrata default).
 - Lead decision (Dec 13, 2026): the `/resource/` API is meant for programs and is treated as allowed. The `Disallow: /` is read as covering crawling of the site's HTML pages, which the pipeline never fetches. The pipeline calls only the API.
-- Earlier note (`ingestion/research/README.before_fy_reload.md`) called this an open question; the current ingestion README records the lead decision above.
+- An earlier box research note called this an open question; `ingestion/README.md` records the lead decision above.
 - Politeness: pages of 1,000 rows, 1.5 s between pages, User-Agent `MunicipalLedger-PoC (+https://municipalledger.org)`.
 - Optional Socrata app token from env `RAMSEY_SOCRATA_APP_TOKEN`, sent as `X-App-Token` when set.
+
+## Landing in bronze
+- Loader: `ingestion/pipelines/ramsey_payments.py`, documented in `ingestion/README.md`; details on [Extraction](<Extraction.md>).
+- Target: `bronze.ramsey_expenditures` in Postgres 16 (default destination per ADR 0001), written by dlt as `ml_ingest`. DuckDB is kept only for local development (`--destination duckdb`).
+- Every bronze row carries `source_document_id` = `4htu-nawa`, `ingested_at`, `is_complete_fy_load`, `_dlt_load_id` and `_dlt_id`. `is_complete_fy_load` is true only for a whole-FY load whose extract finished.

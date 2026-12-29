@@ -1,0 +1,120 @@
+===== first page, unfiltered (limit=100)
+Limit  (cost=0.56..22.28 rows=101 width=537) (actual time=0.029..0.221 rows=101 loops=1)
+  Buffers: shared hit=85
+  ->  Index Scan using gold_tp_keyset_idx on transaction_public  (cost=0.56..475937.36 rows=2212378 width=537) (actual time=0.028..0.212 rows=101 loops=1)
+        Buffers: shared hit=85
+Planning:
+  Buffers: shared hit=90 read=4
+Planning Time: 0.717 ms
+Execution Time: 0.347 ms
+===== fiscal_year=2024 (limit=100)
+Limit  (cost=0.56..72.56 rows=101 width=537) (actual time=0.065..0.202 rows=101 loops=1)
+  Buffers: shared hit=108
+  ->  Index Scan using gold_tp_fy_keyset_idx on transaction_public  (cost=0.56..160050.21 rows=224483 width=537) (actual time=0.064..0.193 rows=101 loops=1)
+        Index Cond: (fiscal_year = '2024'::smallint)
+        Buffers: shared hit=108
+Planning:
+  Buffers: shared hit=2
+Planning Time: 0.200 ms
+Execution Time: 0.305 ms
+===== transaction_type=payroll (limit=100)
+Limit  (cost=0.56..32.45 rows=101 width=537) (actual time=0.047..0.547 rows=101 loops=1)
+  Buffers: shared hit=105
+  ->  Index Scan using gold_tp_type_keyset_idx on transaction_public  (cost=0.56..200312.17 rows=634363 width=537) (actual time=0.047..0.536 rows=101 loops=1)
+        Index Cond: (transaction_type = 'payroll'::text)
+        Buffers: shared hit=105
+Planning Time: 0.164 ms
+Execution Time: 0.647 ms
+===== payee=county (limit=100)
+Limit  (cost=1000.58..6189.20 rows=101 width=537) (actual time=19.450..40.104 rows=101 loops=1)
+  Buffers: shared hit=60735
+  ->  Gather Merge  (cost=1000.58..188407.26 rows=3648 width=537) (actual time=19.448..40.092 rows=101 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=60735
+        ->  Parallel Index Scan using gold_tp_keyset_idx on transaction_public  (cost=0.56..186693.57 rows=1520 width=537) (actual time=0.137..21.157 rows=58 loops=3)
+              Filter: ((payee_name IS NOT NULL) AND (NOT COALESCE(is_masked, true)) AND (payee_name <> 'Private individual'::text) AND (payee_name ~~* '%county%'::text) AND ((COALESCE(lower(transaction_type), ''::text) = 'payroll'::text) OR (COALESCE(lower(payee_type), 'unknown'::text) <> ALL ('{individual,unknown}'::text[]))) AND ((COALESCE(lower(transaction_type), ''::text) <> 'payroll'::text) OR (COALESCE(lower(payroll_component), ''::text) = 'gross'::text) OR (COALESCE(lower(payee_type), ''::text) = 'aggregate'::text)))
+              Rows Removed by Filter: 20294
+              Buffers: shared hit=60735
+Planning:
+  Buffers: shared hit=8 read=4
+Planning Time: 0.780 ms
+Execution Time: 40.319 ms
+===== government_unit + date range (limit=100)
+Limit  (cost=0.56..131.24 rows=101 width=537) (actual time=14.700..14.879 rows=101 loops=1)
+  Buffers: shared hit=5033
+  ->  Index Scan using gold_tp_keyset_idx on transaction_public  (cost=0.56..75051.64 rows=58003 width=537) (actual time=14.698..14.865 rows=101 loops=1)
+        Index Cond: ((transaction_date >= '2024-01-01'::date) AND (transaction_date <= '2024-03-31'::date))
+        Filter: ((government_unit_id = ANY ('{mn-ramsey-county}'::text[])) OR (lower(government_unit_name) = ANY ('{mn-ramsey-county}'::text[])))
+        Buffers: shared hit=5033
+Planning:
+  Buffers: shared hit=9 read=2
+Planning Time: 0.397 ms
+Execution Time: 15.051 ms
+===== amount range 10000..50000 (limit=100)
+Limit  (cost=0.56..213.74 rows=101 width=537) (actual time=0.024..1.997 rows=101 loops=1)
+  Buffers: shared hit=3517
+  ->  Index Scan using gold_tp_keyset_idx on transaction_public  (cost=0.56..195535.00 rows=92638 width=537) (actual time=0.023..1.986 rows=101 loops=1)
+        Filter: ((amount >= '10000'::numeric) AND (amount <= '50000'::numeric))
+        Rows Removed by Filter: 3448
+        Buffers: shared hit=3517
+Planning:
+  Buffers: shared hit=16 read=1
+Planning Time: 0.302 ms
+Execution Time: 2.116 ms
+===== deep cursor page, after row 1,500,000 (limit=100)
+Limit  (cost=1.12..34.99 rows=101 width=537) (actual time=29.265..29.948 rows=101 loops=1)
+  Buffers: shared hit=12404
+  ->  Merge Append  (cost=1.12..35.32 rows=102 width=537) (actual time=29.264..29.934 rows=101 loops=1)
+        Sort Key: ((transaction_public.transaction_date IS NULL)), transaction_public.transaction_date DESC, transaction_public.transaction_id DESC
+        Buffers: shared hit=12404
+        ->  Limit  (cost=0.56..32.00 rows=101 width=537) (actual time=29.204..29.860 rows=101 loops=1)
+              Buffers: shared hit=12400
+              ->  Index Scan using gold_tp_keyset_idx on transaction_public  (cost=0.56..223429.15 rows=717657 width=537) (actual time=29.203..29.846 rows=101 loops=1)
+                    Index Cond: ((transaction_date IS NOT NULL) AND (ROW(transaction_date, transaction_id) < ROW('2020-04-17'::date, 'da93f24beaa7b33865c96142106ad491'::text)))
+                    Buffers: shared hit=12400
+        ->  Limit  (cost=0.56..2.29 rows=1 width=537) (actual time=0.056..0.057 rows=0 loops=1)
+              Buffers: shared hit=4
+              ->  Index Scan using gold_tp_keyset_idx on transaction_public transaction_public_1  (cost=0.56..2.29 rows=1 width=537) (actual time=0.054..0.054 rows=0 loops=1)
+                    Index Cond: ((transaction_date IS NULL) = true)
+                    Buffers: shared hit=4
+Planning:
+  Buffers: shared read=3
+Planning Time: 0.816 ms
+Execution Time: 30.242 ms
+===== transaction_type=payroll & journal_entry (limit=100)
+Limit  (cost=1.12..38.77 rows=101 width=537) (actual time=0.063..0.144 rows=101 loops=1)
+  Buffers: shared hit=76
+  ->  Merge Append  (cost=1.12..76.43 rows=202 width=537) (actual time=0.062..0.136 rows=101 loops=1)
+        Sort Key: ((transaction_public.transaction_date IS NULL)), transaction_public.transaction_date DESC, transaction_public.transaction_id DESC
+        Buffers: shared hit=76
+        ->  Limit  (cost=0.56..32.45 rows=101 width=537) (actual time=0.039..0.039 rows=1 loops=1)
+              Buffers: shared hit=5
+              ->  Index Scan using gold_tp_type_keyset_idx on transaction_public  (cost=0.56..200312.17 rows=634363 width=537) (actual time=0.038..0.039 rows=1 loops=1)
+                    Index Cond: (transaction_type = 'payroll'::text)
+                    Buffers: shared hit=5
+        ->  Limit  (cost=0.56..41.95 rows=101 width=537) (actual time=0.023..0.087 rows=101 loops=1)
+              Buffers: shared hit=71
+              ->  Index Scan using gold_tp_type_keyset_idx on transaction_public transaction_public_1  (cost=0.56..152760.63 rows=372712 width=537) (actual time=0.022..0.079 rows=101 loops=1)
+                    Index Cond: (transaction_type = 'journal_entry'::text)
+                    Buffers: shared hit=71
+Planning Time: 0.476 ms
+Execution Time: 0.320 ms
+===== fiscal_year=2023 & 2024 (limit=100)
+Limit  (cost=1.12..73.45 rows=101 width=537) (actual time=0.049..0.161 rows=101 loops=1)
+  Buffers: shared hit=110
+  ->  Merge Append  (cost=1.12..145.78 rows=202 width=537) (actual time=0.048..0.153 rows=101 loops=1)
+        Sort Key: ((transaction_public.transaction_date IS NULL)), transaction_public.transaction_date DESC, transaction_public.transaction_id DESC
+        Buffers: shared hit=110
+        ->  Limit  (cost=0.56..71.18 rows=101 width=537) (actual time=0.030..0.030 rows=1 loops=1)
+              Buffers: shared hit=5
+              ->  Index Scan using gold_tp_fy_keyset_idx on transaction_public  (cost=0.56..161829.66 rows=231415 width=537) (actual time=0.029..0.029 rows=1 loops=1)
+                    Index Cond: (fiscal_year = '2023'::smallint)
+                    Buffers: shared hit=5
+        ->  Limit  (cost=0.56..72.56 rows=101 width=537) (actual time=0.017..0.113 rows=101 loops=1)
+              Buffers: shared hit=105
+              ->  Index Scan using gold_tp_fy_keyset_idx on transaction_public transaction_public_1  (cost=0.56..160050.21 rows=224483 width=537) (actual time=0.017..0.105 rows=101 loops=1)
+                    Index Cond: (fiscal_year = '2024'::smallint)
+                    Buffers: shared hit=105
+Planning Time: 0.564 ms
+Execution Time: 0.390 ms

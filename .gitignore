@@ -56,3 +56,17 @@ api/.pgtest/
 
 # Editors / OS
 .DS_Store
+
+# Private nonprofit administration, CRM, and local operational data (never push to public repo)
+corporation/
+crm/
+funding/
+marketing/
+stripe-plan/
+docs/policy/
+data/city/
+data/mgdpa_requests/eagan/
+data/mgdpa_requests/manifest.csv
+data/mn-officials/
+send_log.csv
+emails/

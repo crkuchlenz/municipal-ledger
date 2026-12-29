@@ -1,10 +1,25 @@
 version: 2
 
+# gold.transaction_public is the only public table (gold.payment_public was removed Dec 14 2026).
+# RC-03 (Dec 28 2026): dbt contract enforced. Column order, names and types below are the gold contract v1
+# that RC-04 (assert_sanity_schema_drift) and RC-06 (Parquet contract) align to.
+# The deprecated alias payee_is_masked was removed before the first Parquet export; is_masked is canonical.
+# Nullability: only columns with an existing not_null data test are marked not_null. Those stay data tests
+# (checked after the build) rather than enforced NOT NULL constraints, so behaviour is unchanged.
 models:
   - name: transaction_public
-    description: Public API-facing transactions (all silver rows). Private-individual and unknown payees masked.
+    description: >
+      Public, API-facing transactions: exactly one row per silver.transaction row (payments, payroll and
+      journal entries included). Private-individual and unknown payees are masked; masking hides payee
+      identity fields only and never drops rows. Built by the gold_table swap materialization, which
+      grants SELECT to ml_grp_api_ro after every swap.
+    config:
+      contract:
+        enforced: true
     columns:
       - name: transaction_id
+        description: Text surrogate key (md5) of government unit, source document and source row. Same as silver.transaction.transaction_id.
+        data_type: text
         data_tests:
           - unique
           - not_null
@@ -13,6 +28,8 @@ models:
                 to: ref('transaction')
                 field: transaction_id
       - name: government_unit_id
+        description: Text id of the government unit, e.g. mn-ramsey-county.
+        data_type: text
         data_tests:
           - not_null
           - relationships:
@@ -20,35 +37,119 @@ models:
                 to: ref('government_unit')
                 field: government_unit_id
       - name: government_unit_name
+        description: Government unit name, e.g. Ramsey County.
+        data_type: text
         data_tests: [not_null]
+      - name: government_unit_type
+        description: Government unit type, e.g. county or state.
+        data_type: text
       - name: transaction_type
+        description: payment, payroll, journal_entry, transfer, refund or other.
+        data_type: text
         data_tests:
           - not_null
           - accepted_values:
               arguments:
                 values: ['payment', 'payroll', 'journal_entry', 'transfer', 'refund', 'other']
       - name: payroll_component
+        description: >
+          Payroll rows only (NULL otherwise): gross, deduction, benefit, garnishment, employer_contribution,
+          net, other or unknown.
+        data_type: text
         data_tests:
           - accepted_values:
               arguments:
-                values: ['gross', 'deduction', 'benefit', 'employer_contribution', 'net', 'unknown']
+                values: ['gross', 'deduction', 'benefit', 'garnishment', 'employer_contribution', 'net', 'other', 'unknown']
+      - name: transaction_date
+        description: Transaction (payment) date. NULL when the source date is missing or unparseable (flagged in dq_flags).
+        data_type: date
+      - name: fiscal_year
+        description: Fiscal year of the transaction.
+        data_type: integer
+      - name: fiscal_period
+        description: Fiscal period (month) of the transaction.
+        data_type: integer
       - name: payee_name
+        description: Payee name; 'Private individual' when masked; 'Payroll' or 'Employee' for aggregate placeholders.
+        data_type: text
         data_tests: [not_null]
       - name: payee_type
+        description: organization, government, individual, unknown or aggregate.
+        data_type: text
         data_tests:
           - not_null
           - accepted_values:
               arguments:
-                values: ['organization', 'government', 'individual', 'unknown']
+                values: ['organization', 'government', 'individual', 'unknown', 'aggregate']
       - name: is_masked
+        description: True when the payee identity is masked. Canonical privacy flag.
+        data_type: boolean
         data_tests: [not_null]
+      - name: payee_id
+        description: Surrogate payee id (text md5). NULL on masked rows.
+        data_type: text
+      - name: payee_alias_id
+        description: Surrogate payee alias id (text md5). NULL on masked rows and on named gross payroll rows.
+        data_type: text
+      - name: payee_address
+        description: Payee address. NULL when masked, on payroll gross rows and on Payroll/Employee placeholder rows.
+        data_type: text
+      - name: amount
+        description: Signed amount in currency units, exact to cents. NULL when the source amount is missing or unparseable.
+        data_type: numeric(14, 2)
       - name: currency
+        description: ISO currency code, USD.
+        data_type: text
         data_tests: [not_null]
+      - name: fund_code
+        description: Source fund code.
+        data_type: text
+      - name: fund_name
+        description: Fund name.
+        data_type: text
+      - name: department_code
+        description: Source department code.
+        data_type: text
+      - name: department_name
+        description: Department name.
+        data_type: text
+      - name: account_code
+        description: Source account (object) code.
+        data_type: text
+      - name: account_name
+        description: Account name.
+        data_type: text
+      - name: ucoa_code
+        description: MN OSA UCOA mapping of the account. NULL until mapped.
+        data_type: text
+      - name: check_number
+        description: Check or payment number. Kept on masked rows.
+        data_type: text
+      - name: payment_method
+        description: Source payment method, e.g. Check, EFT/ACH, Payroll, Journal Entry.
+        data_type: text
+      - name: description
+        description: Line description. NULL when masked, in a sensitive context, on Employee rows and on payroll gross rows.
+        data_type: text
+      - name: is_sensitive_context
+        description: Row is in a DQ sensitive context; description is always NULL.
+        data_type: boolean
+        data_tests: [not_null]
+      - name: invoice_number
+        description: Invoice number. Kept on masked rows.
+        data_type: text
+      - name: source_channel
+        description: Source channel of the source document, e.g. portal.
+        data_type: text
       - name: source_document_id
+        description: Source document id; for Ramsey the Socrata dataset id 4htu-nawa.
+        data_type: text
         data_tests: [not_null]
-
-  - name: payment_public
-    description: DEPRECATED view over gold.transaction_public. Drop once ML API switches.
-    columns:
-      - name: transaction_id
-        data_tests: [unique, not_null]
+      - name: source_url
+        description: Public URL of the source document.
+        data_type: text
+      - name: dq_flags
+        description: >
+          Data-quality flags from silver: missing_or_bad_date, future_year_end_period_entry, future_date,
+          missing_or_bad_amount, missing_payee, negative_amount, missing_account, voided. Empty array when none.
+        data_type: text[]

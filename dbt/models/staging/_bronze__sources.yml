@@ -4,6 +4,14 @@ version: 2
 # Ramsey matches ML Ingestion's draft pipeline (ingestion/pipelines/ramsey_payments.py):
 # Socrata "Expenditures Data" 4htu-nawa -> bronze.ramsey_expenditures, all 41 source columns as text,
 # plus source_document_id (= dataset id '4htu-nawa'), ingested_at, and dlt's _dlt_load_id / _dlt_id.
+#
+# RC-04 freshness (proposed thresholds, ADR 0001 section 6): warn after 35 days, error after 45 days.
+# loaded_at_query returns the ingested_at of the latest COMPLETE load (is_complete_fy_load = true),
+# so sample / partial loads do not make the source look fresh. It never uses the maximum transaction
+# date, because year-end journal entries can be dated in the future.
+# The source's own last-updated metadata (Socrata rowsUpdatedAt) is not stored in bronze yet; RC-02 would
+# need to record it (proposed bronze.ramsey_source_metadata). Until then,
+# dbt/tests/dq/warn_bronze_behind_source_metadata.sql warns that the metadata is not recorded.
 sources:
   - name: bronze
     schema: bronze
@@ -11,6 +19,13 @@ sources:
     tables:
       - name: ramsey_expenditures
         description: Ramsey County expenditures (Socrata 4htu-nawa), latest 5,000 rows in the box sample.
+        loaded_at_query: >
+          select max(cast(ingested_at as timestamptz))
+          from {{ source('bronze', 'ramsey_expenditures') }}
+          where coalesce(cast(is_complete_fy_load as boolean), false)
+        freshness:
+          warn_after: {count: 35, period: day}
+          error_after: {count: 45, period: day}
         columns:
           - name: primary_key
             description: Source row key, e.g. RC-0001855399-2026-12-31-0-103. Used as source_row_ref.
@@ -20,6 +35,9 @@ sources:
             description: Set by ingestion to the Socrata dataset id. Dataset-level, not per file/extract.
           - name: _dlt_load_id
           - name: ingested_at
+            description: Load timestamp written by ingestion. Freshness uses it for complete loads only.
+          - name: is_complete_fy_load
+            description: True only for whole fiscal-year loads. Sample loads (--limit) are false.
       - name: county2_payments
         description: >
           PLACEHOLDER for the second PoC county (CSV or PDF), picked by the lead from
