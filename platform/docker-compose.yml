@@ -7,14 +7,22 @@
 #
 # Port is bound to 127.0.0.1 ONLY - never 0.0.0.0, never exposed to the internet.
 # Secrets come from ./.env (git-ignored). See .env.example for key names.
-# No top-level `name:` so the Compose project (and volume prefix) stays the directory
-# name, as with the existing file; an existing pgdata volume is reused, not orphaned.
+# This file lives in platform/. The explicit top-level `name:` keeps the Compose project
+# `prj-municipal-ledger`, so the existing volume `prj-municipal-ledger_pgdata` is reused
+# (without it the project would be `platform` and Docker would create `platform_pgdata`).
+#
+# Secrets: one file, the repository root .env. Run from the repository root:
+#   docker compose --env-file .env -f platform/docker-compose.yml <command>
+# --env-file feeds ${...} interpolation; env_file below passes the same root .env into the container.
+name: prj-municipal-ledger
+
 services:
   postgres:
     image: postgres:16-alpine   # 16.16 at time of drafting; pin by digest later if wanted
     restart: unless-stopped
     env_file:
-      - .env
+      - path: ../.env   # repository root .env (gitignored)
+        required: true
     environment:
       # The :? form fails fast if a required key is missing from .env
       POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}

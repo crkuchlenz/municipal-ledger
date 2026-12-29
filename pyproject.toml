@@ -1,0 +1,68 @@
+[project]
+name = "municipal-ledger"
+version = "0.1.0"
+description = "Municipal Ledger: Minnesota local government financial transactions, local lakehouse on Postgres 16"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    # Existing repo requirements.txt (pipelines/, lib/)
+    "dlt[postgres]==1.27.2",
+    "httpx==0.28.1",
+    "beautifulsoup4==4.12.3",
+    "lxml==5.2.1",
+    "psycopg2-binary==2.9.10",
+    # Ramsey ingestion (ingestion/pipelines/ramsey_payments.py)
+    "requests>=2.32",
+    # Local read-only API (api/)
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "psycopg[binary]>=3.2",
+    "psycopg-pool>=3.2",
+    "pydantic>=2",
+    "pyyaml>=6",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==8.3.5",
+    "ruff>=0.8",
+    "sqlfluff>=3.2",
+    "sqlfluff-templater-dbt>=3.2",
+    "mypy>=1.13",
+    "pre-commit>=4.0",
+    # API tests (api/requirements-dev.txt)
+    "openapi-spec-validator>=0.7",
+    "jsonschema>=4",
+    # Secret scanning (same engine as the pre-commit hook)
+    "detect-secrets>=1.5",
+]
+# dbt is pinned to the versions used for the Dec 14 Ramsey build. It lives in its own
+# group because dbt-core and sqlfluff's dbt templater can disagree on shared libraries.
+dbt = [
+    "dbt-core==1.12.8",
+    "dbt-postgres==1.11.0",
+]
+
+[tool.uv]
+package = false
+default-groups = ["dev"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+extend-exclude = ["dbt/target", "dbt/dbt_packages"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "W", "I", "B", "UP"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true
+check_untyped_defs = true
+exclude = ["^dbt/target/", "^\\.venv/"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests", "api/tests"]

@@ -8,7 +8,7 @@ tags: [municipal-ledger, backlog, ramsey]
 
 Draft backlog for the Ramsey County build. Charles, Dec 28, 2026: "lets get started on the ramsey county data. create cards for each agent to participate in and perform a development workflow. Lint, run sanity checks, run data quality checks, tests, and perform best practices while developing."
 
-**First step:** RC-01 records the agreed stack, and RC-05 prepares the local environment. Reuse the existing drafts on `poc/lakehouse` (`88f17d8`; `main` is `776360a`). Nothing has been pushed. The private GitHub repo `crkuchlenz/municipal-ledger` does not exist yet; convert each card into a GitHub issue, keeping its RC ID in the title, once that repo exists and Charles approves pushing.
+**First step:** RC-01 records the agreed stack, and RC-05 prepares the local environment. Both cards are in progress on the box; their drafts stay off Mint until Charles approves the next batched commit. The initial backlog, ADR and six lineage pages were committed locally to `poc/lakehouse` as `00d200a` (earlier draft commit `88f17d8`; `main` is `776360a`). Nothing has been pushed. See the [documentation index](../README.md). The private GitHub repo `crkuchlenz/municipal-ledger` does not exist yet; convert each card into a GitHub issue, keeping its RC ID in the title, once that repo exists and Charles approves pushing.
 
 Paths below are from the repository root. Paths marked "(new)" are proposed deliverables.
 
@@ -16,11 +16,11 @@ Paths below are from the repository root. Paths marked "(new)" are proposed deli
 
 | ID | Card | Owner | Status |
 |---|---|---|---|
-| RC-01 | [Architecture ADR and coordination](#rc-01-architecture-adr-and-coordination) | Municipal Ledger Data | todo |
+| RC-01 | [Architecture ADR and coordination](#rc-01-architecture-adr-and-coordination) | Municipal Ledger Data | in-progress |
 | RC-02 | [Ramsey Socrata to bronze](#rc-02-ramsey-socrata-to-bronze) | ML Ingestion | todo |
 | RC-03 | [dbt silver and gold models](#rc-03-dbt-silver-and-gold-models) | ML Analytics Engineering | todo |
 | RC-04 | [Data quality and PII screening](#rc-04-data-quality-and-pii-screening) | ML Data Quality & Governance | todo |
-| RC-05 | [Local platform, CI, backups and secrets](#rc-05-local-platform-ci-backups-and-secrets) | ML Platform & DevOps | todo |
+| RC-05 | [Local platform, CI, backups and secrets](#rc-05-local-platform-ci-backups-and-secrets) | ML Platform & DevOps | in-progress |
 | RC-06 | [Gold contract and Parquet export](#rc-06-gold-contract-and-parquet-export) | ML API | todo |
 | RC-07 | [Evidence.dev dashboard](#rc-07-evidencedev-dashboard) | ML Analytics Engineering | todo |
 
@@ -59,6 +59,26 @@ The six existing lineage pages are linked below. ML Ingestion owns the provenanc
 
 Each load must remain traceable from gold to `source_document_id` (`4htu-nawa`), the source `primary_key`, `_dlt_load_id` and `ingested_at`, without exposing restricted fields publicly.
 
+## Repo landing map
+
+Sources are relative to the shared box working area, `/workspace/municipal-ledger/`. Targets are relative to the repository root. The box snapshot of the existing repository has no top-level `platform/`, `ingestion/`, `dbt/`, `dq/`, `api/` or `dashboard/` directory. Existing `pipelines/`, `lib/`, `tests/` and `docs/` files stay where they are. The owner listed below makes the initial landing; later changes follow normal PR review.
+
+| Box source | Repository target | Owner | Landing rule |
+|---|---|---|---|
+| `platform/` | `platform/` | RC-05 | Land `docker-compose.yml`, `db/init/`, `README.md`, `MACHINE_RUNBOOK.md`, `.env.example` and `dlt-destination.patch.md` under the same names. Retire the existing root `docker-compose.yml` during the approved migration, and update `platform/MACHINE_RUNBOOK.md` for `platform/`. Keep historical `platform/GIT_PROPOSAL.md` on the box. |
+| `platform/.gitignore.additions`, `platform/.env.example` | `.gitignore`, `.env.example`, `platform/.env.example` | RC-05 | Merge into the existing root files; keep all example values blank. Proposed single secrets file: root `.env`. Never copy `platform/.env`. |
+| `platform/patches/county_access_survey_source.patch` | `pipelines/county_access_survey/source.py` | RC-05 | Apply to the existing reference pipeline in a separate change. |
+| `ingestion/pipelines/ramsey_payments.py`, `ingestion/README.md` | `ingestion/pipelines/ramsey_payments.py`, `ingestion/README.md` | RC-02 | Keep separate from existing root `pipelines/`. New tests: `tests/test_ramsey_payments.py`. Leave research data, DuckDB files, dlt state and run locks on the box. |
+| `dbt/` | `dbt/` | RC-03 | Land `dbt_project.yml`, `profiles.yml.example`, `README.md`, `CONTRACT_NOTES.md`, `models/`, `macros/`, `seeds/` and `tests/` under the same names. Leave `reports/`, `archive/`, `vendored_dq/` and `logs/` on the box. |
+| `dq/` | `dq/`; executable copies in `dbt/seeds/dq/`, `dbt/tests/dq/`, `dbt/macros/dq_payee_privacy.sql` | RC-04 | Land `payee_privacy_rule.md`, `mgdpa_privacy_checklist.md`, `README.md`, `seed_sources.md`, `seeds_review.md`, `seeds/` and `grants_check.sql` under `dq/`. Port retained DQ tests to `dbt/tests/dq/` using current names. Leave legacy DQ models and scratch checks on the box. RC-03 lands `dbt/` first; RC-04 owns subsequent DQ edits, coordinated through separate PRs. New review: `docs/dq/ramsey-pii-review.md`. |
+| `api/` | `api/` | RC-06 | Land `app/`, `openapi.yaml`, `README.md`, `API_DESIGN_NOTES.md`, `SMOKE_RESULTS_2026-12-14.md`, `requirements.txt`, `requirements-dev.txt`, `.gitignore` and `tests/` under the same names. Leave `smoke/` and `.pgtest/` on the box. Add `export_parquet.py`, `gold_contract_v1.json` and `tests/test_export_parquet.py` under `api/`. |
+| `dashboard/` | `dashboard/` | RC-07 | Land `index.html`, `build_aggregates.py`, `verify.py`, `assets/` and `tools/` under the same names as the reference draft. Build the new site in `dashboard/evidence/`. Leave generated `data/` and `screenshots/` on the box. |
+| `backlog/` | `docs/backlog/ramsey-county.md`, `docs/adr/0001-ramsey-stack.md`, `docs/lineage/` | RC-01 | Committed in `00d200a`; add `docs/README.md`. RC-02 updates the source and extraction pages; RC-03 updates Transformation; RC-04 updates Privacy and Masking. RC-05 adds `docs/runbooks/postgres-backups.md` without replacing existing runbooks. |
+| New shared tooling | Root `pyproject.toml`, `uv.lock`, `.sqlfluff`, `.pre-commit-config.yaml`, `.github/` | RC-05 | Other cards request dependency and CI changes through RC-05. Keep existing `pytest.ini` until RC-05 consolidates it into `pyproject.toml`. |
+| Generated data | `data/exports/ramsey/`; `~/ml-backups/` outside the repository | RC-06, RC-05 | Gitignored exports and local backups. Leave existing `data/mgdpa_requests/` and `data/reference/` contents unchanged. |
+
+RC-05 should run both `tests/` and `api/tests/` in CI. API tests import `app.main`, so run them from `api/` or add `api/` to the pytest import path. Never land databases, raw data, run locks, logs or secrets.
+
 ## Dependency order
 
 1. **RC-01 (ADR) and RC-05 (tooling):** review the [ADR](../adr/0001-ramsey-stack.md) and confirm the gold column contract. RC-05 sets up secrets hygiene, uv, Compose and pre-commit. Nothing on Mint happens before approval.
@@ -96,7 +116,8 @@ Until RC-05 lands the tooling and RC-02 fixes the existing test, record baseline
 ## RC-01 Architecture ADR and coordination
 
 - **Owner:** Municipal Ledger Data (lead)
-- **Status:** todo
+- **Status:** in-progress
+- **Progress:** Initial backlog, ADR and lineage pages committed locally as `00d200a`. Revised ADR and documentation index are drafted on the box for review.
 - **Goal:** Record the agreed stack and integrate all cards into one reviewable local Ramsey pipeline.
 - **Dependencies:** None to start. Closing requires RC-02 through RC-07.
 
@@ -104,7 +125,7 @@ Until RC-05 lands the tooling and RC-02 fixes the existing test, record baseline
 
 1. Review and finalize the draft [architecture ADR](../adr/0001-ramsey-stack.md).
 2. Confirm where each existing draft lands in the repo, especially the Ramsey ingestion module and the lineage pages.
-3. Sequence handoffs and resolve contract disagreements between ingestion, dbt, API and dashboard.
+3. Sequence handoffs and resolve contract disagreements between ingestion, dbt, API and dashboard. RC-01 found that the gold dbt contract is not yet enforced, the OpenAPI payroll enum omits `garnishment` and `other`, legacy DQ tests still reference `payment_public`, and API grants cover the whole gold schema. Resolve these in RC-03, RC-04, RC-05 and RC-06 before the first Parquet export.
 4. Collect Charles's decisions from the list below and record his answers.
 5. Review PRs and run the final local end-to-end check.
 
@@ -112,7 +133,7 @@ Until RC-05 lands the tooling and RC-02 fixes the existing test, record baseline
 
 - `docs/adr/0001-ramsey-stack.md`
 - `docs/backlog/ramsey-county.md`, kept up to date
-- `docs/README.md`: add links to this backlog and the ADR
+- `docs/README.md`: index linking to this backlog, the ADR and the lineage overview
 
 **Acceptance criteria**
 
@@ -233,7 +254,8 @@ Until RC-05 lands the tooling and RC-02 fixes the existing test, record baseline
 ## RC-05 Local platform, CI, backups and secrets
 
 - **Owner:** ML Platform & DevOps
-- **Status:** todo
+- **Status:** in-progress
+- **Progress:** Started after local commit `00d200a`. Preparing the local platform, tooling, CI and backups on the box.
 - **Goal:** Provide a reproducible, recoverable local environment on crkuchlenz-mint and automated checks.
 - **Dependencies:** RC-01 for the stack. Tooling can start immediately; CI wiring for other cards integrates as those cards land.
 

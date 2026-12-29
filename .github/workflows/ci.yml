@@ -1,0 +1,118 @@
+# Municipal Ledger CI (RC-05). Pull-request checks only.
+# No deployment step. No production secrets: every credential below is a throwaway value
+# for the disposable Postgres 16 service, and all data is synthetic.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main, poc/lakehouse]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: municipal_ledger
+          POSTGRES_PASSWORD: ci-throwaway-admin  # pragma: allowlist secret (throwaway CI value)
+          POSTGRES_DB: municipal_ledger
+          POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U municipal_ledger -d municipal_ledger"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: "5433"
+      PGDATABASE: municipal_ledger
+      PGUSER: municipal_ledger
+      PGPASSWORD: ci-throwaway-admin  # pragma: allowlist secret (throwaway CI value)
+      POSTGRES_USER: municipal_ledger
+      POSTGRES_DB: municipal_ledger
+      ML_INGEST_PASSWORD: ci-throwaway-ingest  # pragma: allowlist secret (throwaway CI value)
+      ML_TRANSFORM_PASSWORD: ci-throwaway-transform  # pragma: allowlist secret (throwaway CI value)
+      ML_API_RO_PASSWORD: ci-throwaway-api  # pragma: allowlist secret (throwaway CI value)
+      ML_REFERENCE_LOADER_PASSWORD: ci-throwaway-reference  # pragma: allowlist secret (throwaway CI value)
+      ML_PG_HOST: 127.0.0.1
+      ML_PG_PORT: "5433"
+      ML_PG_USER: ml_transform
+      ML_PG_DB: municipal_ledger
+      ML_PG_PASSWORD: ci-throwaway-transform  # pragma: allowlist secret (throwaway CI value)
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv and Python 3.12
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: uv sync --frozen (dev + dbt groups)
+        run: uv sync --frozen --all-groups
+
+      - name: Initialize platform schemas, roles and grants (twice, to prove idempotence)
+        run: |
+          for i in 1 2; do
+            psql -X -q -v ON_ERROR_STOP=1 -f platform/db/init/01-schemas.sql
+            bash platform/db/init/02-roles-and-grants.sh
+          done
+
+      - name: Load synthetic fixtures
+        run: psql -X -q -v ON_ERROR_STOP=1 -f platform/ci/synthetic_fixture.sql
+
+      - name: Check role boundaries
+        run: psql -X -v ON_ERROR_STOP=1 -f platform/ci/check_grants.sql
+
+      - name: Validate Compose file (project name and volume)
+        run: |
+          cp .env.example .env
+          sed -i 's/^POSTGRES_USER=$/POSTGRES_USER=municipal_ledger/; s/^POSTGRES_DB=$/POSTGRES_DB=municipal_ledger/' .env
+          for k in POSTGRES_PASSWORD ML_INGEST_PASSWORD ML_TRANSFORM_PASSWORD ML_API_RO_PASSWORD ML_REFERENCE_LOADER_PASSWORD; do
+            sed -i "s/^$k=$/$k=ci-throwaway/" .env
+          done
+          docker compose --env-file .env -f platform/docker-compose.yml config --format json \
+            | python3 -c 'import json,sys; c=json.load(sys.stdin); v=c["volumes"]["pgdata"]["name"]; assert c["name"]=="prj-municipal-ledger" and v=="prj-municipal-ledger_pgdata", (c["name"], v); print("compose ok:", c["name"], v)'
+          rm -f .env
+
+      - name: ruff check
+        run: uv run --frozen ruff check .
+
+      - name: ruff format --check
+        run: uv run --frozen ruff format --check .
+
+      - name: sqlfluff lint (dbt models, tests, macros)
+        run: |
+          cp dbt/profiles.yml.example dbt/profiles.yml
+          uv run --frozen sqlfluff lint dbt/models dbt/tests dbt/macros
+
+      - name: sqlfluff lint (platform SQL, plain templater)
+        run: uv run --frozen sqlfluff lint --templater jinja platform/db/init
+
+      - name: mypy
+        run: uv run --frozen mypy lib pipelines ingestion api/app tests
+
+      - name: pytest
+        run: uv run --frozen pytest -q
+
+      - name: Secret scan (detect-secrets, redacted output)
+        run: uv run --frozen detect-secrets-hook --baseline .secrets.baseline $(git ls-files | grep -vE '(^|/)uv\.lock$|^\.secrets\.baseline$')
+
+      - name: No .env, dumps or exports tracked
+        run: |
+          bad=$(git ls-files | grep -E '(^|/)\.env(\..*)?$|\.(dump|backup|parquet)$|\.sql\.gz$' | grep -vE '\.env\.example$' || true)
+          if [ -n "$bad" ]; then echo "Forbidden files tracked:"; echo "$bad"; exit 1; fi
+          echo "no forbidden files tracked"

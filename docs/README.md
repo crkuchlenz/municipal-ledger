@@ -1,30 +1,35 @@
-# Municipal Ledger — Home
+---
+title: "Municipal Ledger documentation"
+date: 2026-12-28
+tags: [municipal-ledger, docs, index]
+---
 
-Obsidian vault for Municipal Ledger documentation. Links below use Obsidian wikilinks.
+# Municipal Ledger documentation
 
-## Plans and backlog
-- [[roadmap-draft|Technical roadmap (draft)]]
-- [[poc-plan|Postgres lakehouse PoC plan]]
-- [[BACKLOG|Backlog]]
+Index of the documentation in this repository. Charles's separate Obsidian vault holds related project notes.
 
-## Platform and research
-- [[platform|Platform notes]]
-- [[county-financial-transactions-access|County financial transactions access research]]
-- County access matrix: `docs/research/county_access_matrix.csv`
-- [[mgdpa-transaction-request|MGDPA transaction request template]]
+## Ramsey County build
 
-## Runbooks
-- [[county_access_survey|County access survey runbook]]
-- [[mgdpa_batch_requests|MGDPA batch requests runbook]]
-- [[MACHINE_RUNBOOK|Platform machine runbook]] (in `platform/`)
+- [Ramsey County build backlog](backlog/ramsey-county.md): work cards, definition of done, repository landing map and decisions for Charles.
+- [ADR 0001: Ramsey County data stack](adr/0001-ramsey-stack.md): architecture, access control and operations (draft for review).
 
-## PoC drafts (branch `poc/lakehouse`)
-- [[../platform/README|Platform: Postgres lakehouse setup]]
-- [[../platform/GIT_PROPOSAL|Git proposal]]
-- [[../dbt/README|dbt: silver/gold models]]
-- [[../dbt/CONTRACT_NOTES|dbt contract notes]]
-- [[../dq/README|Data quality and governance]]
-- [[../dq/payee_privacy_rule|Payee privacy rule]]
-- [[../dq/mgdpa_privacy_checklist|MGDPA privacy checklist]]
-- [[../api/README|API: read-only transactions endpoint]]
-- [[../api/API_DESIGN_NOTES|API design notes]]
+## Data lineage
+
+- [Data Lineage Overview](<lineage/Data%20Lineage%20Overview.md>): end-to-end flow, schemas, roles and current results.
+- [Source - Ramsey County Expenditures](<lineage/Source%20-%20Ramsey%20County%20Expenditures.md>): dataset, fields and cadence.
+- [Extraction](lineage/Extraction.md): dlt loads, fiscal-year reloads and recovery.
+- [Transformation](lineage/Transformation.md): silver and gold dbt models.
+- [Privacy and Masking](<lineage/Privacy%20and%20Masking.md>): MGDPA masking rules and pending decisions.
+- [Other Sources and County Coverage](<lineage/Other%20Sources%20and%20County%20Coverage.md>): reference data and other counties.
+
+## Platform and existing pipelines
+
+- [Platform](platform.md): local Postgres, reference pipelines and tests.
+- [County access survey runbook](runbooks/county_access_survey.md): surveying county transaction-data access.
+- [MGDPA batch requests runbook](runbooks/mgdpa_batch_requests.md): generating and reviewing data request drafts.
+
+## Research
+
+- [County financial transaction access](research/county-financial-transactions-access.md): research brief on Minnesota county data access.
+- [County access matrix](research/county_access_matrix.csv): access channel for each county.
+- [MGDPA transaction request template](research/templates/mgdpa-transaction-request.md): template for data requests.

@@ -1,0 +1,62 @@
+# Pre-commit hooks for Municipal Ledger (RC-05). Install once: uv run pre-commit install
+# Run on everything: uv run pre-commit run --all-files
+default_language_version:
+  python: python3.12
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: ["--maxkb=2048"]
+      - id: detect-private-key
+      - id: no-commit-to-branch
+        args: ["--branch", "main"]
+
+  # Refuse any .env file (only *.env.example templates may be committed).
+  - repo: local
+    hooks:
+      - id: no-dotenv
+        name: no .env files committed
+        entry: "Refusing to commit an env file. Keep secrets in the gitignored .env; commit only .env.example."
+        language: fail
+        files: '(^|/)\.env(\..*)?$'
+        exclude: '(^|/)\.env\.example$'
+      - id: no-dumps-or-exports
+        name: no database dumps, backups or Parquet exports committed
+        entry: "Refusing to commit a dump, backup or export. These may contain unmasked data."
+        language: fail
+        files: '\.(dump|backup|parquet)$|\.sql\.gz$'
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff
+      - id: ruff-format
+
+  # Secret scanning. Baseline holds known, reviewed findings only; output is redacted by detect-secrets.
+  - repo: https://github.com/Yelp/detect-secrets
+    rev: v1.5.0
+    hooks:
+      - id: detect-secrets
+        args: ["--baseline", ".secrets.baseline"]
+        exclude: '(^|/)(uv\.lock|package-lock\.json)$|\.secrets\.baseline$'
+
+  # dbt models and tests: Postgres dialect, dbt templater (needs a reachable local Postgres and dbt/profiles.yml).
+  - repo: https://github.com/sqlfluff/sqlfluff
+    rev: 4.6.1
+    hooks:
+      - id: sqlfluff-lint
+        additional_dependencies: ["dbt-postgres==1.11.0", "sqlfluff-templater-dbt==4.6.1"]
+        files: '^dbt/(models|tests|macros)/.*\.sql$'
+      # Plain SQL outside dbt (platform init, fixtures).
+      - id: sqlfluff-lint
+        name: sqlfluff-lint (plain SQL)
+        alias: sqlfluff-lint-plain
+        args: ["--templater", "jinja"]
+        files: '^platform/.*\.sql$'

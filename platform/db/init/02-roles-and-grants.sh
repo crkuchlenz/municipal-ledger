@@ -41,8 +41,10 @@ ALTER DEFAULT PRIVILEGES FOR ROLE ml_transform IN SCHEMA silver, gold
   GRANT ALL ON TABLES TO ml_grp_transform;
 ALTER DEFAULT PRIVILEGES FOR ROLE ml_transform IN SCHEMA silver, gold
   GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO ml_grp_transform;
+-- ml_transform's new gold tables are NOT readable by ml_grp_api_ro by default.
+-- Only gold.transaction_public is granted, by dbt `grants:` after each swap (see 01).
 ALTER DEFAULT PRIVILEGES FOR ROLE ml_transform IN SCHEMA gold
-  GRANT SELECT ON TABLES TO ml_grp_api_ro;
+  REVOKE SELECT ON TABLES FROM ml_grp_api_ro;
 
 -- reference tables created by ml_reference_loader (dlt) -> transform must be able to read them
 ALTER DEFAULT PRIVILEGES FOR ROLE ml_reference_loader IN SCHEMA reference
@@ -52,9 +54,24 @@ ALTER DEFAULT PRIVILEGES FOR ROLE ml_reference_loader IN SCHEMA reference
 
 -- Keep search_path predictable; public is not on it
 ALTER ROLE ml_ingest SET search_path = bronze;
-ALTER ROLE ml_transform SET search_path = silver, gold, bronze;
+ALTER ROLE ml_transform SET search_path = silver, gold, bronze, extensions;
 ALTER ROLE ml_api_ro SET search_path = gold;
+-- JIT costs more than it saves on the API's short queries (measured 50-65 ms per query).
+ALTER ROLE ml_api_ro SET jit = off;
+-- An API session left idle inside a transaction blocks dbt's gold swap and queues readers behind it.
+ALTER ROLE ml_api_ro SET idle_in_transaction_session_timeout = '5s';
+-- Data fits in cache on SSD; with this the planner picks the fiscal-year index (measured by the API).
+ALTER ROLE ml_api_ro SET random_page_cost = 1.1;
 ALTER ROLE ml_reference_loader SET search_path = reference;
+-- Keep ml_grp_api_ro limited to gold.transaction_public (same block as in 01; idempotent).
+REVOKE SELECT ON ALL TABLES IN SCHEMA gold FROM ml_grp_api_ro;
+DO $$
+BEGIN
+  IF to_regclass('gold.transaction_public') IS NOT NULL THEN
+    GRANT SELECT ON TABLE gold.transaction_public TO ml_grp_api_ro;
+  END IF;
+END
+$$;
 SQL
 
 echo "02-roles-and-grants.sh: login roles ml_ingest, ml_transform, ml_api_ro, ml_reference_loader created"

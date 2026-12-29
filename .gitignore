@@ -1,25 +1,58 @@
 .venv/
 __pycache__/
 *.pyc
+
+# Secrets: never commit .env or other env files; the *.example templates stay tracked.
 .env
+.env.*
+!.env.example
+!**/.env.example
 .dlt/secrets.toml
+secrets.toml
+*.pem
+*.key
+
 .pytest_cache/
 *.duckdb
 
-# Added before initial commit
-.env.*
-*.pem
-*.key
-**/.dlt/secrets.toml
-.dlt/.sources/
-
-# MGDPA send log and generated request drafts (contain send history / county contact details)
+# MGDPA drafts and send log (lead decision)
 data/mgdpa_requests/send_log.csv
 data/mgdpa_requests/emails/
+data/mgdpa_requests/manifest.csv
 
-# Obsidian per-user state
-docs/.obsidian/workspace*.json
-docs/.obsidian/cache
+# Python tooling caches
+*.py[cod]
+.mypy_cache/
+.ruff_cache/
 
-# Keep the sanitized platform template (all values blank); root .env.example stays ignored
-!platform/.env.example
+# dlt local state
+ingestion/.dlt_data/
+ingestion/.ramsey_payments.lock
+.dlt/pipelines/
+
+# Dumps, backups and exports (may contain unmasked individual payee names).
+# Backups belong in ~/ml-backups/, outside the repository; these rules are a safety net.
+backups/
+ml-backups/
+*.dump
+*.backup
+*.sql.gz
+*.parquet
+data/exports/
+
+# dbt build output and local profile (copy profiles.yml.example to profiles.yml)
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+dbt/profiles.yml
+
+# Evidence.dev dashboard (generated)
+dashboard/evidence/node_modules/
+dashboard/evidence/.evidence/
+dashboard/evidence/build/
+
+# API scratch cluster
+api/.pgtest/
+
+# Editors / OS
+.DS_Store
