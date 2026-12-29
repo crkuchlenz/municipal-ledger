@@ -415,13 +415,19 @@ def export(
             if "amount_sum" in gold and f"{Decimal(str(gold['amount_sum'])):.2f}" != manifest["amount_sum"]:
                 raise ExportError("amount sum does not match the build-status gold amount_sum")
         expected_fys = {e["fiscal_year"] for e in approved["fiscal_years"]}
-        actual_fys = {p["fiscal_year"] for p in partitions if p["fiscal_year"] is not None}
-        extra = actual_fys - expected_fys
+        actual_fys = {p["fiscal_year"] for p in partitions}
+        extra = {fy for fy in actual_fys if fy is not None} - expected_fys
         missing = expected_fys - actual_fys
         if extra:
-            raise ExportError(f"gold has fiscal years not listed in the build-status file: {sorted(extra)}")
+            raise ExportError(
+                "gold has fiscal years not listed in the build-status file: "
+                f"{sorted(extra, key=lambda v: (v is None, v or 0))}"
+            )
         if missing:
-            raise ExportError(f"build-status file lists fiscal years that gold does not contain: {sorted(missing)}")
+            raise ExportError(
+                "build-status file lists fiscal years that gold does not contain: "
+                f"{sorted(missing, key=lambda v: (v is None, v or 0))}"
+            )
 
         (tmp / MANIFEST_NAME).write_text(json.dumps(manifest, indent=2) + "\n")
         verify_export(tmp, manifest, schema)

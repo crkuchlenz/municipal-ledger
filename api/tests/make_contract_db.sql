@@ -1,8 +1,16 @@
--- Guard: only on the API scratch server, never the platform DB.
--- Local scratch listens on 55433. GitHub Actions maps that host port to container port 5432.
+-- Guard: only on the API scratch cluster, never the platform DB.
+-- Local scratch listens on 55433. GitHub Actions maps that host port to container port 5432,
+-- which is also the platform service's internal port, so the guard keys off database names:
+-- the scratch cluster must have ml_api_test and must not have municipal_ledger.
 DO $guard$ BEGIN
-  IF inet_server_port() NOT IN (55433, 5432) OR current_database() = 'municipal_ledger' THEN
+  IF current_database() <> 'postgres' THEN
     RAISE EXCEPTION 'make_contract_db.sql may only run on the scratch server, connected to % on port %', current_database(), inet_server_port();
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'ml_api_test') THEN
+    RAISE EXCEPTION 'make_contract_db.sql requires scratch database ml_api_test, connected to % on port %', current_database(), inet_server_port();
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_database WHERE datname = 'municipal_ledger') THEN
+    RAISE EXCEPTION 'make_contract_db.sql refuses the platform cluster, connected to % on port %', current_database(), inet_server_port();
   END IF;
 END $guard$;
 -- Run as superuser against the postgres db, AFTER seed_fixture.sql.
