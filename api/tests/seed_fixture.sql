@@ -1,8 +1,9 @@
 -- Guard (Dec 14 2026, ML Analytics Engineering cleanup): refuse to drop anything unless connected to the
--- API scratch database ml_api_test on the scratch server (port 55433). Runs before the DROP DATABASE lines.
+-- API scratch database ml_api_test. Local scratch listens on 55433. GitHub Actions maps that host port
+-- to the service container, where Postgres still reports inet_server_port() = 5432.
 -- Protects municipal_ledger on ml-ae-pg16 and the platform DB.
 DO $guard$ BEGIN
-  IF current_database() <> 'ml_api_test' OR inet_server_port() <> 55433 THEN
+  IF current_database() <> 'ml_api_test' OR inet_server_port() NOT IN (55433, 5432) THEN
     RAISE EXCEPTION 'seed_fixture.sql may only run against ml_api_test, connected to % on port %', current_database(), inet_server_port();
   END IF;
 END $guard$;
